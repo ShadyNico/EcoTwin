@@ -39,6 +39,7 @@ Se amplió el prototipo para pasar de "simulador visual" a una herramienta que *
 - **Ruta de evacuación:** el botón **Ruta** calcula con **A\*** un camino hacia terreno alto evitando las zonas bajas, y lo dibuja sobre el modelo 3D.
 - **Mitigación / infraestructura verde:** toggles de **pavimento permeable**, **jardines de lluvia** y **mejora de drenaje** que reducen la inundación y muestran el porcentaje de mejora en tiempo real (antes/después).
 - **Clima real y presets de El Niño:** carga la lluvia real prevista desde **Open-Meteo** (requiere conexión) y ofrece presets históricos (1997–98, 2015–16, 2022–23).
+- **Realismo del mapa 3D:** cielo físico con `THREE.Sky`, *tone mapping* ACES, iluminación por entorno (IBL con `PMREMGenerator`), sombras suaves de mayor resolución y post-proceso (**SSAO + SMAA**) que se desactiva automáticamente si el equipo va lento. Estos módulos se sirven localmente desde `node_modules`; no requieren CDN.
 
 > El alcance sigue siendo didáctico: no es un modelo hidrológico calibrado ni un pronóstico, y no debe usarse para decisiones de emergencia.
 
