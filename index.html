@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="src/gesture-map-controls.css" />
   <link rel="stylesheet" href="src/response-center.css" />
   <link rel="stylesheet" href="./node_modules/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="src/citizen-reports.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -38,7 +39,7 @@
 
       <section class="dashboard-grid">
         <article class="map-card">
-          <div class="map-toolbar"><div class="step-heading compact"><span class="step-number">2</span><div><span class="section-kicker">RECORRE Y OBSERVA</span><span class="map-subtitle">Modelo 3D · ríos del GLB ocultos · casas extra opcionales</span></div></div><div class="map-tools"><button class="tool-button active" id="waterLayer">◉ <span>Agua</span></button><button class="tool-button active" id="housesLayer">⌂ <span>Casas extra</span></button><button class="tool-button" id="evacRoute" title="Ruta de evacuación">⛑ <span>Ruta</span></button><button class="tool-button" id="resetView" aria-label="Reiniciar vista">⟳</button></div></div>
+          <div class="map-toolbar"><div class="step-heading compact"><span class="step-number">2</span><div><span class="section-kicker">RECORRE Y OBSERVA</span><span class="map-subtitle">Modelo 3D · ríos del GLB ocultos · casas extra opcionales</span></div></div><div class="map-tools"><button class="tool-button active" id="waterLayer">◉ <span>Agua</span></button><button class="tool-button active" id="housesLayer">⌂ <span>Casas extra</span></button><button class="tool-button" id="reportIssue" title="Reportar incidente">⚑ <span>Reportar</span></button><button class="tool-button" id="evacRoute" title="Ruta de evacuación">⛑ <span>Ruta</span></button><button class="tool-button" id="resetView" aria-label="Reiniciar vista">⟳</button></div></div>
           <div class="map-stage"><div class="map-overlay"><span class="map-chip"><span class="live-dot"></span> SIMULACIÓN EN VIVO</span><span class="map-depth-chip" id="waterLevelReadout">Máx. local: 0.00 m</span><span class="north">N <b>↑</b></span></div><div id="cityMap" role="img" aria-label="Escena 3D navegable de Santo Domingo"></div><div class="evac-info" id="evacInfo"></div><div class="map-loading" id="mapLoading">Cargando el modelo 3D de Santo Domingo…</div><div class="map-help"><span>🖱 Arrastra para mirar</span><span>W A S D para moverte</span><span>Rueda para acercar</span><button id="streetView" class="street-view-button">↘ Vista baja</button></div><div class="map-legend"><span>PROFUNDIDAD LOCAL DEL AGUA</span><div class="legend-scale"></div><div class="legend-values"><small>0 m</small><small>0.3 m</small><small>1.2 m</small></div></div><div class="map-caption" id="mapCaption">Lluvia moderada · 35 mm/h</div></div>
           <div class="map-footer"><div class="map-stat"><span class="stat-pin">⌖</span><span><b>3 × 3 km</b><small>Cobertura del modelo</small></span></div><div class="map-stat"><span class="stat-icon">▦</span><span><b id="modeledBuildings">Cargando</b><small>volúmenes y casas de referencia</small><small id="infillCount">+0 casas generadas</small></span></div><div class="map-stat"><span class="stat-icon">⌁</span><span><b>TerraPrinter</b><small>edificios del GLB</small></span></div><div class="map-footer-right">OpenStreetMap · TerraPrinter <span class="footer-divider"></span> casas generadas para la demo</div></div>
         </article>
@@ -49,7 +50,9 @@
         </aside>
       </section>
 
-      <section class="response-panel"><div class="bottom-heading"><div><span class="section-kicker">COORDINACIÓN COMUNITARIA</span><h2>Alertas y solicitud de apoyo</h2></div></div><div id="responseCenter"></div></section>`r`n      <section class="bottom-grid" id="escenarios"><article class="chart-card"><div class="bottom-heading"><div><span class="section-kicker">EVOLUCIÓN DEL AGUA</span><h2>Nivel estimado de inundación</h2></div><span class="chart-unit">METROS</span></div><div class="chart-wrap"><div class="y-labels"><span>1.2</span><span>0.8</span><span>0.4</span><span>0</span></div><div class="chart-main"><div class="chart-gridlines"><i></i><i></i><i></i><i></i></div><svg id="depthChart" viewBox="0 0 700 150" preserveAspectRatio="none" aria-label="Gráfico del nivel estimado de inundación"></svg><div class="x-labels" id="hourLabels"><span>0 h</span><span>15 min</span><span>30 min</span><span>45 min</span><span>1 h</span></div></div></div></article>
+      <section class="response-panel"><div class="bottom-heading"><div><span class="section-kicker">COORDINACIÓN COMUNITARIA</span><h2>Alertas y solicitud de apoyo</h2></div></div><div id="responseCenter"></div></section>
+      <section class="citizen-reports-section" aria-labelledby="citizenReportsTitle"><div id="citizenReports"></div></section>
+      <section class="bottom-grid" id="escenarios"><article class="chart-card"><div class="bottom-heading"><div><span class="section-kicker">EVOLUCIÓN DEL AGUA</span><h2>Nivel estimado de inundación</h2></div><span class="chart-unit">METROS</span></div><div class="chart-wrap"><div class="y-labels"><span>1.2</span><span>0.8</span><span>0.4</span><span>0</span></div><div class="chart-main"><div class="chart-gridlines"><i></i><i></i><i></i><i></i></div><svg id="depthChart" viewBox="0 0 700 150" preserveAspectRatio="none" aria-label="Gráfico del nivel estimado de inundación"></svg><div class="x-labels" id="hourLabels"><span>0 h</span><span>15 min</span><span>30 min</span><span>45 min</span><span>1 h</span></div></div></div></article>
         <article class="scenario-card"><div class="bottom-heading"><div><span class="section-kicker">COMPARACIÓN</span><h2>Escenarios guardados</h2></div><button class="text-button" id="compareButton">Comparar <span>→</span></button></div><div id="scenarioList" class="scenario-list"><div class="scenario-row baseline"><span class="scenario-dot"></span><span><b>Condición actual</b><small id="currentScenarioMeta">35 mm/h · sector local</small></span><strong id="currentScenarioImpact">0 zonas bajas</strong><span class="scenario-current">Actual</span></div><div class="empty-saved" id="emptySaved">Guarda un escenario para comparar medidas.</div></div></article></section>
       <footer class="page-footer" id="datos"><span>EcoTwin <b>·</b> Modelo TerraPrinter <b>·</b> © OpenStreetMap contributors</span><span>Simulación ilustrativa <b>·</b> No usar para decisiones de emergencia</span></footer>
     </main>
@@ -73,8 +76,7 @@
   <script src="./node_modules/leaflet/dist/leaflet.js"></script>
   <script src="src/gesture-map-controls.js"></script>
   <script src="src/response-center.js"></script>
+  <script src="src/citizen-reports.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
-
-
