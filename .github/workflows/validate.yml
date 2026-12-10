@@ -1,0 +1,21 @@
+name: Validar pull requests
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check app.js
+      - run: node --check src/gesture-map-controls.js
+      - run: test -s src/gesture-map-controls.css
+      - run: test -s assets/santo-domingo-terraprinter.glb
+      - run: test -s assets/santo-domingo-dem.json
