@@ -40,6 +40,9 @@ Se amplió el prototipo para pasar de "simulador visual" a una herramienta que *
 - **Mitigación / infraestructura verde:** toggles de **pavimento permeable**, **jardines de lluvia** y **mejora de drenaje** que reducen la inundación y muestran el porcentaje de mejora en tiempo real (antes/después).
 - **Clima real y presets de El Niño:** carga la lluvia real prevista desde **Open-Meteo** (requiere conexión) y ofrece presets históricos (1997–98, 2015–16, 2022–23).
 - **Realismo del mapa 3D:** cielo físico con `THREE.Sky`, *tone mapping* ACES, iluminación por entorno (IBL con `PMREMGenerator`), sombras suaves de mayor resolución y post-proceso (**SSAO + SMAA**) que se desactiva automáticamente si el equipo va lento. Estos módulos se sirven localmente desde `node_modules`; no requieren CDN.
+- **Terreno y ciudad realistas basados en datos:** el terreno usa **color por vértice** calculado a partir de elevación, pendiente y densidad urbana (calles + edificios), diferenciando áreas naturales, suelos y zonas urbanizadas. Las **fachadas y techos** del GLB se colorean por orientación de la normal (pared vs. cubierta) y altura, con materiales PBR. La vegetación se añade con **InstancedMesh** (650 árboles) distribuida en los bordes urbanos, y el agua de inundación usa materiales con **reflejos del cielo**.
+
+  > Limitación técnica: el GLB **no incluye coordenadas UV** ni imagen georreferenciada con licencia verificable, por lo que **no se aplican ortofotos ni texturas satelitales** (haría falta generar UVs y disponer de una imagen georreferenciada autorizada). El realismo se logra con atributos geométricos y datos disponibles, sin inventar imágenes. La malla `Water` del GLB permanece oculta porque es un plano que cubre toda la extensión; el agua mostrada es la **simulada**, no una animación decorativa.
 
 > El alcance sigue siendo didáctico: no es un modelo hidrológico calibrado ni un pronóstico, y no debe usarse para decisiones de emergencia.
 

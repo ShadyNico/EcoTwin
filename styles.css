@@ -42,3 +42,32 @@ body{font-size:14px;background:var(--bg);color:var(--text)}
 .mitigation-head{display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px}
 .mitigation-save{font:9px var(--mono);color:#5ee0a2}
 .evac-info{position:absolute;z-index:3;left:14px;top:44px;display:none;gap:6px;padding:6px 9px;border-radius:6px;background:#12313fe8;border:1px solid #3f6d80;color:#d8f2fb;font:9px var(--mono)}
+
+/* ===== Identidad EcoTwin: paneles claros coherentes (petróleo / turquesa / blanco) ===== */
+:root{--ecotwin-navy:#0f3b4c;--ecotwin-teal:#0e8f80;--ecotwin-ink:#122a33;--ecotwin-sand:#f3f7f7}
+.dashboard-grid{grid-template-columns:minmax(0,1.9fr) minmax(300px,.78fr)}
+.map-stage{height:clamp(380px,40vw,560px)}
+.map-card{overflow:hidden}
+.agent-card{background:linear-gradient(180deg,#ffffff,#f4faf9);border:1px solid #cfe4e0;border-radius:12px;box-shadow:0 3px 12px #243b4510;padding:16px}
+.agent-header h2{color:#123541;font-size:13px}
+.agent-header .section-kicker{color:#0e8f80}
+.agent-narrative{color:#3c5a64}
+.agent-metrics span{background:#eef7f5;border:1px solid #cfe6e1;color:#215a55}
+.agent-recs li{color:#3c5a64}
+.agent-recs li:before{color:#0e8f80}
+.agent-run{background:#0e8f80;border-color:#0e8f80;color:#fff}
+.agent-run:hover{background:#0b7a6d}
+.agent-risk{font-weight:800}
+.risk-low{background:#e2f6ee;color:#0f7a5a}
+.risk-medium{background:#fdf1da;color:#a86a12}
+.risk-high{background:#fdece0;color:#b4571c}
+.risk-critical{background:#fbe4e1;color:#a63028}
+.weather-select{background:#fff;color:#203943;border:1px solid #becdd3}
+.weather-btn{background:#e8f5f2;border-color:#b9e0d8;color:#0e8f80}
+.weather-btn:hover{background:#d6efe9}
+.mitigation-save{color:#0e8f80}
+.evac-info{background:#0f3b4ce8;border-color:#2c6b7b;color:#e6f6fb}
+.nino-preset{background:#fff6e8;border-color:#efd3ac;color:#8d541c}
+.nino-preset:hover{background:#ffefd7;border-color:#d9ab6c}
+.nino-note{color:#8a7a5f}
+.agent-card .agent-risk{box-shadow:0 0 0 3px #0e8f8012}
