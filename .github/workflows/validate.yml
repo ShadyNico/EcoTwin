@@ -19,3 +19,4 @@ jobs:
       - run: test -s src/gesture-map-controls.css
       - run: test -s assets/santo-domingo-terraprinter.glb
       - run: test -s assets/santo-domingo-dem.json
+      - run: node --check src/response-center.js
