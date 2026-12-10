@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="src/gesture-map-controls.css" />
+  <link rel="stylesheet" href="src/response-center.css" />
   <link rel="stylesheet" href="./node_modules/leaflet/dist/leaflet.css" />
 </head>
 <body>
@@ -47,7 +49,7 @@
         </aside>
       </section>
 
-      <section class="bottom-grid" id="escenarios"><article class="chart-card"><div class="bottom-heading"><div><span class="section-kicker">EVOLUCIÓN DEL AGUA</span><h2>Nivel estimado de inundación</h2></div><span class="chart-unit">METROS</span></div><div class="chart-wrap"><div class="y-labels"><span>1.2</span><span>0.8</span><span>0.4</span><span>0</span></div><div class="chart-main"><div class="chart-gridlines"><i></i><i></i><i></i><i></i></div><svg id="depthChart" viewBox="0 0 700 150" preserveAspectRatio="none" aria-label="Gráfico del nivel estimado de inundación"></svg><div class="x-labels" id="hourLabels"><span>0 h</span><span>15 min</span><span>30 min</span><span>45 min</span><span>1 h</span></div></div></div></article>
+      <section class="response-panel"><div class="bottom-heading"><div><span class="section-kicker">COORDINACIÓN COMUNITARIA</span><h2>Alertas y solicitud de apoyo</h2></div></div><div id="responseCenter"></div></section>`r`n      <section class="bottom-grid" id="escenarios"><article class="chart-card"><div class="bottom-heading"><div><span class="section-kicker">EVOLUCIÓN DEL AGUA</span><h2>Nivel estimado de inundación</h2></div><span class="chart-unit">METROS</span></div><div class="chart-wrap"><div class="y-labels"><span>1.2</span><span>0.8</span><span>0.4</span><span>0</span></div><div class="chart-main"><div class="chart-gridlines"><i></i><i></i><i></i><i></i></div><svg id="depthChart" viewBox="0 0 700 150" preserveAspectRatio="none" aria-label="Gráfico del nivel estimado de inundación"></svg><div class="x-labels" id="hourLabels"><span>0 h</span><span>15 min</span><span>30 min</span><span>45 min</span><span>1 h</span></div></div></div></article>
         <article class="scenario-card"><div class="bottom-heading"><div><span class="section-kicker">COMPARACIÓN</span><h2>Escenarios guardados</h2></div><button class="text-button" id="compareButton">Comparar <span>→</span></button></div><div id="scenarioList" class="scenario-list"><div class="scenario-row baseline"><span class="scenario-dot"></span><span><b>Condición actual</b><small id="currentScenarioMeta">35 mm/h · sector local</small></span><strong id="currentScenarioImpact">0 zonas bajas</strong><span class="scenario-current">Actual</span></div><div class="empty-saved" id="emptySaved">Guarda un escenario para comparar medidas.</div></div></article></section>
       <footer class="page-footer" id="datos"><span>EcoTwin <b>·</b> Modelo TerraPrinter <b>·</b> © OpenStreetMap contributors</span><span>Simulación ilustrativa <b>·</b> No usar para decisiones de emergencia</span></footer>
     </main>
@@ -69,6 +71,10 @@
   <script src="./node_modules/three/examples/js/postprocessing/SSAOPass.js"></script>
   <script src="./node_modules/three/examples/js/postprocessing/SMAAPass.js"></script>
   <script src="./node_modules/leaflet/dist/leaflet.js"></script>
+  <script src="src/gesture-map-controls.js"></script>
+  <script src="src/response-center.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
+
+

@@ -71,3 +71,5 @@ body{font-size:14px;background:var(--bg);color:var(--text)}
 .nino-preset:hover{background:#ffefd7;border-color:#d9ab6c}
 .nino-note{color:#8a7a5f}
 .agent-card .agent-risk{box-shadow:0 0 0 3px #0e8f8012}
+
+.response-panel{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.response-panel .bottom-heading{margin-bottom:12px}
