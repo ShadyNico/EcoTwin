@@ -28,3 +28,53 @@ El selector usa el mapa base de OpenStreetMap y requiere conexión a Internet. S
 El escenario usa un relieve agregado de Mapzen Terrain Tiles en AWS (cuadrícula local de 129 × 129; unos 23 m entre muestras) y muestra acumulación visual en zonas bajas de referencia dentro del sector escogido. La profundidad se calcula de forma simplificada a partir de la lluvia acumulada y controles de drenaje; no resuelve caudales de ríos, saturación del suelo, alcantarillado real, flujo calle por calle ni entrada de agua a las viviendas. No es un modelo calibrado ni un pronóstico. No debe usarse para decisiones de emergencia.
 
 Datos: TerraPrinter; el GLB atribuye geometrías a OpenStreetMap y Copernicus / Mapzen. El relieve adicional procede de [Mapzen Terrain Tiles en AWS](https://registry.opendata.aws/terrain-tiles/) y su [guía de formatos y atribución](https://github.com/tilezen/joerd/blob/master/docs/formats.md).
+
+## Novedades de esta versión
+
+Se amplió el prototipo para pasar de "simulador visual" a una herramienta que **analiza y propone decisiones**:
+
+- **Corrección de carga del mapa 3D:** se corrigió un error en `app.js` (`simulate.addEventListener`) que detenía el script antes de inicializar Three.js. Ahora el modelo 3D carga correctamente.
+- **Agente de riesgo (IA de decisiones):** panel que lee el escenario actual (intensidad, duración, drenaje, obstrucciones) y genera nivel de riesgo, profundidad estimada, zonas de acumulación, edificaciones y población aproximada afectada, además de **recomendaciones accionables**. Funciona offline por reglas (no requiere API ni LLM).
+- **Hidrología real desde el DEM:** el agua se ubica usando **acumulación de flujo D8** sobre `assets/santo-domingo-dem.json`, siguiendo los bajos reales del terreno en lugar de puntos genéricos.
+- **Ruta de evacuación:** el botón **Ruta** calcula con **A\*** un camino hacia terreno alto evitando las zonas bajas, y lo dibuja sobre el modelo 3D.
+- **Mitigación / infraestructura verde:** toggles de **pavimento permeable**, **jardines de lluvia** y **mejora de drenaje** que reducen la inundación y muestran el porcentaje de mejora en tiempo real (antes/después).
+- **Clima real y presets de El Niño:** carga la lluvia real prevista desde **Open-Meteo** (requiere conexión) y ofrece presets históricos (1997–98, 2015–16, 2022–23).
+
+> El alcance sigue siendo didáctico: no es un modelo hidrológico calibrado ni un pronóstico, y no debe usarse para decisiones de emergencia.
+
+## Cómo crear una rama y subirla a tu GitHub
+
+Repositorio actual: `origin` → `https://github.com/BruceRodri/ecotwin-santo-domingo.git` (rama `main`).
+
+1. Revisa qué archivos cambiaste:
+   ```bash
+   git status
+   ```
+2. Crea tu rama (usa un nombre descriptivo):
+   ```bash
+   git checkout -b feature/agente-riesgo
+   ```
+   Equivale a `git switch -c feature/agente-riesgo` en Git reciente.
+3. Guarda los cambios en la rama con un commit:
+   ```bash
+   git add .
+   git commit -m "Agrega agente de riesgo, hidrología DEM, mitigación y clima real"
+   ```
+4. Sube la rama a GitHub (crea la rama remota y la enlaza):
+   ```bash
+   git push -u origin feature/agente-riesgo
+   ```
+5. En GitHub entra al repositorio y verás el aviso **"Compare & pull request"** para abrir un **Pull Request** de tu rama hacia `main` (útil para revisar antes de fusionar).
+6. Para volver a la rama principal:
+   ```bash
+   git checkout main
+   ```
+7. Para actualizar tu rama con lo último de `main`:
+   ```bash
+   git checkout main
+   git pull origin main
+   git checkout feature/agente-riesgo
+   git merge main
+   ```
+
+**Autenticación:** si `git push` pide contraseña, usa un **Personal Access Token** de GitHub (Settings → Developer settings → Personal access tokens) como contraseña, o deja que el *Credential Manager* / VS Code inicien sesión. Nunca escribas el token dentro del código ni lo subas al repositorio.
