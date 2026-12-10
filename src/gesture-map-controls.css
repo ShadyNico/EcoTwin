@@ -1,0 +1,181 @@
+/* EcoTwin · Control del mapa 3D por gestos de las manos
+   Todas las clases usan el prefijo .gmc- para no chocar con styles.css.
+   Usa las variables de la app si existen (--green, --mono…) con valores de respaldo. */
+
+.gmc {
+  --gmc-bg: #0b1713e6;
+  --gmc-line: #2d4337;
+  --gmc-text: #d9e7dd;
+  --gmc-muted: #9db2a5;
+  --gmc-accent: var(--green, #5ee0a2);
+  --gmc-warn: var(--orange, #f5b867);
+  --gmc-error: var(--red, #ff7770);
+  --gmc-mono: var(--mono, 'DM Mono', ui-monospace, monospace);
+  position: absolute;
+  z-index: 5;
+  top: 44px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: min(232px, calc(100% - 28px));
+  font: 10px/1.35 var(--gmc-mono);
+  color: var(--gmc-text);
+  pointer-events: none; /* solo los elementos interactivos capturan el ratón */
+}
+.gmc > * { pointer-events: auto; }
+
+.gmc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--gmc-accent);
+  border-radius: 6px;
+  background: var(--gmc-bg);
+  color: var(--gmc-text);
+  font: 600 10px var(--gmc-mono);
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .1s;
+}
+.gmc-toggle:hover { background: #143b2bee; }
+.gmc-toggle:active { transform: translateY(1px); }
+.gmc-toggle:focus-visible { outline: 2px solid var(--gmc-accent); outline-offset: 2px; }
+.gmc-toggle-icon { font-size: 12px; line-height: 1; }
+.gmc[data-state="active"] .gmc-toggle { border-color: var(--gmc-error); }
+.gmc[data-state="loading"] .gmc-toggle-icon { animation: gmc-pulse 1s ease-in-out infinite; }
+
+.gmc-panel {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--gmc-line);
+  border-radius: 7px;
+  background: var(--gmc-bg);
+  backdrop-filter: blur(4px);
+}
+.gmc-panel[hidden], .gmc-status[hidden], .gmc-preview[hidden] { display: none; }
+
+.gmc-preview {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #050c0a;
+}
+/* Vista espejo: mover la mano a la derecha se ve a la derecha. */
+.gmc-video, .gmc-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.gmc-video { opacity: .55; }
+.gmc-rec {
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #000a;
+  color: var(--gmc-accent);
+  font-size: 8px;
+}
+
+.gmc-gesture {
+  min-height: 1.35em;
+  margin-top: 6px;
+  font-weight: 600;
+  color: var(--gmc-accent);
+}
+.gmc[data-gesture="zoom"] .gmc-gesture { color: var(--gmc-warn); }
+.gmc[data-gesture="expand"] .gmc-gesture { color: #7cc7ff; }
+.gmc[data-gesture="none"] .gmc-gesture,
+.gmc[data-gesture="idle"] .gmc-gesture { color: var(--gmc-muted); font-weight: 400; }
+
+.gmc-progress {
+  height: 3px;
+  margin: 4px 0 6px;
+  border-radius: 2px;
+  background: #ffffff14;
+  overflow: hidden;
+}
+.gmc-progress > span {
+  display: block;
+  height: 100%;
+  background: #7cc7ff;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .08s linear;
+}
+
+.gmc-guide {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  color: var(--gmc-muted);
+  font-size: 9px;
+}
+.gmc-guide li { display: grid; grid-template-columns: 18px 1fr; align-items: start; gap: 4px; }
+.gmc-guide b { font-size: 12px; line-height: 1; }
+.gmc-guide strong { color: var(--gmc-text); font-weight: 600; }
+
+.gmc-privacy {
+  margin: 7px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--gmc-line);
+  color: var(--gmc-muted);
+  font-size: 8px;
+}
+
+.gmc-status {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--gmc-line);
+  border-radius: 6px;
+  background: var(--gmc-bg);
+  color: var(--gmc-muted);
+  font-size: 9px;
+}
+.gmc-status.gmc-status-error { border-color: var(--gmc-error); color: #ffd3cf; }
+
+/* ---------- Mapa expandido ---------- */
+.gmc-expanded {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+.gmc-expanded #cityMap,
+.gmc-expanded > canvas { width: 100% !important; height: 100% !important; }
+body.gmc-has-expanded { overflow: hidden; }
+
+/* ---------- Pantallas pequeñas ---------- */
+@media (max-width: 640px) {
+  .gmc { top: 40px; right: 8px; max-width: 178px; }
+  .gmc-toggle { padding: 6px 8px; font-size: 9px; }
+  .gmc-guide { font-size: 8px; }
+}
+
+/* ---------- Tema claro de la app ---------- */
+@media (prefers-color-scheme: light) {
+  .gmc { --gmc-bg: #112b39e8; --gmc-line: #68808a; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gmc-toggle, .gmc-progress > span { transition: none; }
+  .gmc[data-state="loading"] .gmc-toggle-icon { animation: none; }
+}
+
+@keyframes gmc-pulse { 50% { opacity: .35; } }
