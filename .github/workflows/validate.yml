@@ -1,4 +1,4 @@
-name: Validar pull requests
+name: Validar cambios EcoTwin
 on:
   pull_request:
     branches: [develop, main]
@@ -6,6 +6,7 @@ on:
     branches: [develop, main]
 permissions:
   contents: read
+  pull-requests: write
 jobs:
   validar:
     runs-on: ubuntu-latest
@@ -16,7 +17,20 @@ jobs:
           node-version: 20
       - run: node --check app.js
       - run: node --check src/gesture-map-controls.js
-      - run: test -s src/gesture-map-controls.css
-      - run: test -s assets/santo-domingo-terraprinter.glb
-      - run: test -s assets/santo-domingo-dem.json
       - run: node --check src/response-center.js
+      - run: npm test
+      - run: test -s src/gesture-map-controls.css && test -s src/response-center.css
+      - run: test -s assets/santo-domingo-terraprinter.glb && test -s assets/santo-domingo-dem.json
+      - name: Avisar al autor si falla
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) return;
+            const run = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: pr.number,
+              body: `Hola @${pr.user.login}, la validación automática de este PR falló. Revisa el paso marcado en rojo, corrige los cambios en tu rama y vuelve a subirlos. [Ver ejecución de Actions](${run}).`
+            });

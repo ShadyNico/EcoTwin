@@ -181,13 +181,12 @@ init3D();initLocationMap();updateRain();initEcoTwinX();
 let gestureControls=null,responseCenter=null;
 function updateResponseContext(){
  if(!responseCenter)return;
- const depth=maxFloodDepth(), riskKey=depth>=.75?'critico':depth>=.4?'alto':depth>=.15?'moderado':'bajo';
- const riskLabels={bajo:'Riesgo bajo',moderado:'Riesgo moderado',alto:'Riesgo alto',critico:'Riesgo crítico'};
- responseCenter.setContext({sector:{name:$('selectedLocation').textContent||'Sector seleccionado',lat:state.selectedArea.lat,lng:state.selectedArea.lng,radius:state.selectedArea.radius},scenario:{riskKey,riskLabel:riskLabels[riskKey],depth,scenarioTime:`${(state.progress*state.duration).toFixed(1)} h`,actions:riskKey==='bajo'?['Mantén monitoreo preventivo.']:['Evita zonas bajas y pasos anegados.','Prepara rutas y apoyo comunitario.','Verifica refugios y personas vulnerables.']},mitigations:{permeable:state.permeable,gardens:state.rainGardens,drainUpgrade:state.drainUpgrade}});
+ const depth=maxFloodDepth()*Math.pow(state.progress,1.16), riskLevel=depth>=.9?'critico':depth>=.4?'alto':depth>=.08?'medio':'bajo';
+ responseCenter.setContext({sector:{name:$('selectedLocation').textContent||'Sector seleccionado',lat:state.selectedArea.lat,lng:state.selectedArea.lng,radius:state.selectedArea.radius},scenario:{riskLevel,depth,durationHours:state.duration,progress:state.progress,rain:state.rain},mitigations:{permeable:state.permeable,gardens:state.rainGardens,drainUpgrade:state.drainUpgrade}});
 }
 function initEcoTwinModules(){
  const stage=document.querySelector('.map-stage'), host=$('responseCenter');
- if(window.GestureMapControls&&stage)gestureControls=window.GestureMapControls.create({camera,controls:orbit,container:stage,expandTarget:stage,onError:e=>toast(e.message||'No se pudo activar la cámara.')});
+ if(window.GestureMapControls&&stage)gestureControls=window.GestureMapControls.create({camera,controls:orbit,container:stage,expandTarget:stage,onExpandChange:resize3D,onError:e=>toast(e.message||'No se pudo activar la cámara.')});
  if(window.EcoTwinResponseCenter&&host)responseCenter=EcoTwinResponseCenter.mount(host,{onRequestNewZone:()=>toast('Selecciona otra zona en el mapa superior.')});
  updateResponseContext();
 }

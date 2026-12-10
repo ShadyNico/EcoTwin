@@ -4,7 +4,7 @@
   "description": "Prototipo académico de un gemelo digital simplificado para explorar escenarios de lluvia e inundación en un barrio ficticio.",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
