@@ -1,0 +1,20 @@
+/* EcoTwinLiveRain3D · aviso de lluvia real sobre el mapa 3D — prefijo .eclr3d */
+.eclr3d {
+  position: absolute; z-index: 4; left: 50%; bottom: 52px; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 28px);
+  display: flex; align-items: center; gap: 7px; padding: 5px 7px 5px 9px; white-space: nowrap;
+  border-radius: 7px; border: 1px solid #3d6a86; background: #0b1c26e6; color: #e4f3fb;
+  font: 600 10.5px/1.35 var(--mono, ui-monospace, monospace); pointer-events: auto;
+}
+.eclr3d[hidden] { display: none; }
+.eclr3d[data-state="dry"] { border-color: #46606b; color: #c5d4da; }
+.eclr3d[data-state="rain"] { border-color: #5fb4e8; box-shadow: 0 0 0 2px #5fb4e833; }
+.eclr3d-icon { font-size: 14px; line-height: 1; }
+.eclr3d-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.eclr3d-btn {
+  flex: none; padding: 3px 7px; border: 1px solid #5f8aa3; border-radius: 5px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.eclr3d-btn:hover { background: #ffffff1a; }
+.eclr3d-btn:focus-visible { outline: 2px solid #5fb4e8; outline-offset: 2px; }
+@media (max-width: 520px) { .eclr3d { bottom: 96px; } }
