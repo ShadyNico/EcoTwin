@@ -1,0 +1,128 @@
+/* EcoTwinResponseCenter · Centro de alertas por zona y solicitud de apoyo
+   Módulo aislado. Todas las clases usan el prefijo .ecrc- para no colisionar
+   con los estilos existentes de la aplicación. */
+
+.ecrc-root {
+  --ecrc-navy: #0f3b4c;
+  --ecrc-teal: #0e8f80;
+  --ecrc-teal-dark: #0b7a6d;
+  --ecrc-ink: #122a33;
+  --ecrc-muted: #5d7480;
+  --ecrc-line: #d7e1e5;
+  --ecrc-line-soft: #e6edf0;
+  --ecrc-bg: #ffffff;
+  --ecrc-bg-soft: #f4faf9;
+  --ecrc-risk-low: #0f7a5a;
+  --ecrc-risk-low-bg: #e2f6ee;
+  --ecrc-risk-mid: #a86a12;
+  --ecrc-risk-mid-bg: #fdf1da;
+  --ecrc-risk-high: #b4571c;
+  --ecrc-risk-high-bg: #fdece0;
+  --ecrc-risk-crit: #a63028;
+  --ecrc-risk-crit-bg: #fbe4e1;
+  font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ecrc-ink);
+  background: var(--ecrc-bg);
+  border: 1px solid var(--ecrc-line);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 6px 20px rgba(36, 59, 69, .08);
+  max-width: 100%;
+  box-sizing: border-box;
+  line-height: 1.45;
+}
+.ecrc-root *, .ecrc-root *::before, .ecrc-root *::after { box-sizing: border-box; }
+
+.ecrc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ecrc-head-text { min-width: 0; }
+.ecrc-kicker { margin: 0 0 4px; font: 600 9px/1.2 'DM Mono', ui-monospace, monospace; letter-spacing: 1px; color: var(--ecrc-teal); text-transform: uppercase; }
+.ecrc-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.3px; color: var(--ecrc-ink); }
+.ecrc-demo-badge { flex: 0 0 auto; font: 700 9px/1 'DM Mono', ui-monospace, monospace; letter-spacing: .4px; text-transform: uppercase; color: #8d541c; background: #fff6e8; border: 1px solid #efd3ac; border-radius: 999px; padding: 6px 9px; white-space: nowrap; }
+
+.ecrc-disclaimer { margin: 10px 0 14px; padding: 9px 11px; font-size: 11px; color: #7a5218; background: #fff8ec; border: 1px solid #f0dcb8; border-radius: 8px; }
+.ecrc-disclaimer b { color: #8d541c; }
+
+.ecrc-zone { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; background: var(--ecrc-bg-soft); border: 1px solid var(--ecrc-line-soft); border-radius: 10px; }
+.ecrc-zone-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ecrc-zone-name { font-size: 13px; font-weight: 700; color: var(--ecrc-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ecrc-zone-meta { font: 500 10px/1.3 'DM Mono', ui-monospace, monospace; color: var(--ecrc-muted); }
+
+.ecrc-risk { flex: 0 0 auto; font-size: 10px; font-weight: 800; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+.ecrc-risk--idle { background: #eef2f4; color: var(--ecrc-muted); }
+.ecrc-risk--low { background: var(--ecrc-risk-low-bg); color: var(--ecrc-risk-low); }
+.ecrc-risk--mid { background: var(--ecrc-risk-mid-bg); color: var(--ecrc-risk-mid); }
+.ecrc-risk--high { background: var(--ecrc-risk-high-bg); color: var(--ecrc-risk-high); }
+.ecrc-risk--crit { background: var(--ecrc-risk-crit-bg); color: var(--ecrc-risk-crit); }
+
+.ecrc-metrics { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 14px; }
+.ecrc-chip { font-size: 10px; color: var(--ecrc-muted); background: #fff; border: 1px solid var(--ecrc-line); border-radius: 999px; padding: 5px 10px; }
+.ecrc-chip b { color: var(--ecrc-ink); font-weight: 700; }
+
+.ecrc-actions { display: flex; flex-direction: column; gap: 12px; }
+.ecrc-support { display: flex; flex-direction: column; gap: 6px; }
+.ecrc-label { font-size: 10px; font-weight: 700; color: #334f5b; text-transform: uppercase; letter-spacing: .5px; }
+.ecrc-support-row { display: flex; gap: 8px; }
+.ecrc-select { flex: 1; min-width: 0; background: #fff; color: #203943; border: 1px solid #becdd3; border-radius: 7px; padding: 8px 9px; font: 11px 'Manrope', system-ui, sans-serif; }
+.ecrc-select:disabled { opacity: .55; }
+
+.ecrc-btn { appearance: none; cursor: pointer; border: 1px solid #becdd3; background: #fff; color: #203943; border-radius: 8px; padding: 9px 12px; font: 700 11px 'Manrope', system-ui, sans-serif; transition: background .15s ease, border-color .15s ease, color .15s ease, opacity .15s ease; }
+.ecrc-btn:hover { background: #eef5f4; border-color: #9fc9c2; }
+.ecrc-btn:disabled { cursor: not-allowed; opacity: .5; }
+.ecrc-btn--primary { background: var(--ecrc-teal); border-color: var(--ecrc-teal); color: #fff; }
+.ecrc-btn--primary:hover { background: var(--ecrc-teal-dark); border-color: var(--ecrc-teal-dark); }
+.ecrc-btn--ghost { background: #fff; border-color: #b9e0d8; color: var(--ecrc-teal); }
+.ecrc-btn--ghost:hover { background: #e8f5f2; }
+.ecrc-btn--danger { border-color: #e6b3ad; color: #a63028; background: #fff; }
+.ecrc-btn--danger:hover { background: #fbe4e1; }
+.ecrc-btn--sm { padding: 5px 9px; font-size: 10px; }
+
+.ecrc-hint { margin: 10px 2px 0; font-size: 10px; color: var(--ecrc-muted); }
+
+.ecrc-alert-card { margin-top: 14px; border: 1px solid #b9e0d8; background: linear-gradient(180deg, #ffffff, #f2faf8); border-radius: 12px; padding: 13px; }
+.ecrc-alert-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ecrc-alert-head h3 { margin: 0; font-size: 13px; color: var(--ecrc-ink); }
+.ecrc-alert-time { font: 500 9px 'DM Mono', ui-monospace, monospace; color: var(--ecrc-muted); }
+.ecrc-alert-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ecrc-alert-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ecrc-alert-label { font: 600 8px 'DM Mono', ui-monospace, monospace; letter-spacing: .8px; color: var(--ecrc-muted); }
+.ecrc-alert-value { font-size: 12px; font-weight: 700; color: var(--ecrc-ink); }
+.ecrc-alert-sub-note { font-size: 9px; color: var(--ecrc-muted); }
+.ecrc-alert-sub { margin: 14px 0 6px; font-size: 11px; color: var(--ecrc-ink); text-transform: uppercase; letter-spacing: .4px; }
+.ecrc-actions-list { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 5px; }
+.ecrc-actions-list li { position: relative; padding-left: 16px; font-size: 11px; color: #334f5b; }
+.ecrc-actions-list li::before { content: '▸'; position: absolute; left: 2px; color: var(--ecrc-teal); }
+.ecrc-alert-note { margin: 0 0 10px; font-size: 9px; color: var(--ecrc-muted); }
+
+.ecrc-history { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ecrc-line-soft); }
+.ecrc-history-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.ecrc-history-head h3 { margin: 0; font-size: 12px; color: var(--ecrc-ink); }
+.ecrc-event-count { font: 700 9px 'DM Mono', ui-monospace, monospace; color: var(--ecrc-teal); background: #e8f5f2; border: 1px solid #b9e0d8; border-radius: 999px; padding: 2px 8px; }
+.ecrc-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ecrc-empty { margin: 4px 2px 0; font-size: 10px; color: var(--ecrc-muted); }
+
+.ecrc-event { border: 1px solid var(--ecrc-line-soft); border-left: 3px solid var(--ecrc-line); background: #fff; border-radius: 9px; padding: 9px 10px; }
+.ecrc-event--alert { border-left-color: var(--ecrc-teal); }
+.ecrc-event--support { border-left-color: #2c6b7b; }
+.ecrc-event-head { display: flex; align-items: center; gap: 7px; }
+.ecrc-event-icon { font-size: 12px; color: var(--ecrc-teal); }
+.ecrc-event--support .ecrc-event-icon { color: #2c6b7b; }
+.ecrc-event-title { font-size: 11px; color: var(--ecrc-ink); }
+.ecrc-event-clock { margin-left: auto; font: 500 9px 'DM Mono', ui-monospace, monospace; color: var(--ecrc-muted); }
+.ecrc-event-meta { margin-top: 3px; font-size: 10px; color: var(--ecrc-muted); }
+.ecrc-event-zone { font-weight: 700; color: #334f5b; }
+.ecrc-event-trail { margin: 5px 0 0; font: 500 9px/1.4 'DM Mono', ui-monospace, monospace; color: #5b7079; }
+.ecrc-event-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+
+.ecrc-badge { font-size: 9px; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.ecrc-badge--recibido { background: #e8f1f8; color: #23607f; }
+.ecrc-badge--camino { background: #fdf1da; color: #a86a12; }
+.ecrc-badge--atendido { background: #e2f6ee; color: #0f7a5a; }
+.ecrc-badge--cancelado { background: #eef2f4; color: #5d7480; }
+
+@media (max-width: 560px) {
+  .ecrc-root { padding: 13px; border-radius: 12px; }
+  .ecrc-head { flex-direction: column; gap: 8px; }
+  .ecrc-alert-grid { grid-template-columns: 1fr; }
+  .ecrc-support-row { flex-direction: column; }
+  .ecrc-support-row .ecrc-btn { width: 100%; }
+}
