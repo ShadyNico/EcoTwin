@@ -1,0 +1,66 @@
+name: Revisar e integrar ramas del equipo
+on:
+  push:
+    branches-ignore: [main, develop]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+jobs:
+  validar-integrar:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Abrir o reutilizar PR hacia develop
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.ref_name }}
+        run: |
+          PR_NUMBER=$(gh pr list --head "$HEAD_BRANCH" --base develop --json number --jq '.[0].number')
+          if [ -z "$PR_NUMBER" ]; then
+            gh pr create --base develop --head "$HEAD_BRANCH" \
+              --title "Integrar $HEAD_BRANCH en develop" \
+              --body "PR creado automáticamente al subir cambios a la rama $HEAD_BRANCH. El bot validará el candidato de integración; si pasa, lo integrará en develop."
+            PR_NUMBER=$(gh pr list --head "$HEAD_BRANCH" --base develop --json number --jq '.[0].number')
+          fi
+          echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+      - name: Probar exactamente el candidato de merge
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          git fetch origin "pull/$PR_NUMBER/merge"
+          git checkout FETCH_HEAD
+          node --check app.js
+          node --check src/gesture-map-controls.js
+          node --check src/response-center.js
+          npm test
+          test -s src/gesture-map-controls.css
+          test -s src/response-center.css
+          test -s assets/santo-domingo-terraprinter.glb
+          test -s assets/santo-domingo-dem.json
+      - name: Integrar en develop si pasó todo
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: gh pr merge "$PR_NUMBER" --merge
+      - name: Avisar al autor si falla
+        if: failure() && steps.pr.outputs.number != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prNumber = Number('${{ steps.pr.outputs.number }}');
+            const pr = await github.rest.pulls.get({ ...context.repo, pull_number: prNumber });
+            const run = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: prNumber,
+              body: `Hola @${pr.data.user.login}, el candidato de integración a develop no pasó las pruebas o tiene conflictos. Corrige tu rama y vuelve a hacer push. [Revisa el paso fallido aquí](${run}).`
+            });
