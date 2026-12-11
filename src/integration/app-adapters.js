@@ -18,7 +18,7 @@
   'use strict';
 
   // Lectura segura de las variables de app.js (declaradas con let/const en el ámbito global).
-  /* global state, scene, camera, orbit, renderer, composer, sunLight, sky, roadsMesh, terrainMesh, cityRoot, buildingsMesh, vegetationMeshes, waterRuns, sectorFloodRadius, maxFloodDepth, groundAt, buildingZones, cityWidth, cityDepth, cityBaseY, gestureControls */
+  /* global state, scene, camera, orbit, renderer, composer, sunLight, sky, roadsMesh, terrainMesh, cityRoot, buildingsMesh, vegetationMeshes, waterRuns, sectorFloodRadius, maxFloodDepth, groundAt, buildingZones, responseCenter, cityWidth, cityDepth, cityBaseY, gestureControls */
   const app = {
     state: () => (typeof state !== 'undefined' ? state : null),
     scene: () => (typeof scene !== 'undefined' ? scene : null),
@@ -116,6 +116,24 @@
     };
   }
 
+  /** AlertTarget: prepara una alerta en el centro de alertas (módulo de Daya) para una zona concreta. */
+  function alertCenter() {
+    return {
+      prepareFor: (zone, scenario) => {
+        const rc = typeof responseCenter !== 'undefined' ? responseCenter : null;
+        if (!rc || typeof rc.setContext !== 'function' || typeof rc.prepareAlert !== 'function') return { ok: false };
+        const st = app.state() || {};
+        rc.setContext({
+          sector: zone,
+          scenario: Object.assign({ durationHours: st.duration, progress: st.progress, rain: st.rain }, scenario),
+          mitigations: { permeable: st.permeable, gardens: st.rainGardens, drainUpgrade: st.drainUpgrade }
+        });
+        const ev = rc.prepareAlert();
+        return { ok: !!ev, event: ev, element: typeof rc.getElement === 'function' ? rc.getElement() : null };
+      }
+    };
+  }
+
   /** RenderTarget: lo que necesita el regulador de dibujo (null hasta que exista el renderer). */
   function renderTarget() {
     const r = app.renderer(), cam = app.camera(), ctl = app.controls();
@@ -138,5 +156,5 @@
     return d ? d.querySelector('.map-stage') : null;
   }
 
-  return { sectorSource, cityArea, sceneAccess, ambience, environment, simulationState, floodState, renderTarget, simulationActivity, gestureActivity, mapOverlay };
+  return { sectorSource, cityArea, sceneAccess, ambience, environment, simulationState, floodState, alertCenter, renderTarget, simulationActivity, gestureActivity, mapOverlay };
 });

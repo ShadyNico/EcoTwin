@@ -113,6 +113,19 @@
     });
   }
 
+  /** Nivel de peligro del punto → nivel de riesgo del centro de alertas. */
+  const RISK_FOR = { leve: 'bajo', moderada: 'medio', alta: 'alto', 'muy-alta': 'critico' };
+
+  /** Datos que recibe el centro de alertas para preparar la alerta de un punto inundado. */
+  function alertPayload(p) {
+    return {
+      zone: { name: p.place + (p.barrio ? ' · ' + p.barrio : ''), lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)), radius: Math.round(p.radius), x: p.x, z: p.z },
+      scenario: { riskLevel: RISK_FOR[p.level.key] || 'medio', depth: Number(p.depth.toFixed(2)),
+        note: `Punto inundado n.º ${p.n} de la simulación · ${p.buildings} edificios cerca · ${p.level.advice}` }
+    };
+  }
+  function pointKey(p) { return p.lat.toFixed(5) + ',' + p.lng.toFixed(5); }
+
   const fmt = (v, d) => v.toFixed(d).replace('.', ',');
   const coord = v => v.toFixed(5);
 
@@ -141,12 +154,15 @@
     const o = Object.assign({
       container: null, source: null, places: null, placesUrl: null,
       THREE: null, scene: null, camera: null, controls: null, stage: null,
+      alerts: null,          // AlertTarget: { prepareFor(zone, scenario) → { ok, element } }
       onChange: null, pollMs: 600
     }, options || {});
     if (!o.container) throw new Error('EcoTwinFloodPoints: falta el contenedor.');
     if (!o.source || typeof o.source.current !== 'function') throw new Error('EcoTwinFloodPoints: falta la fuente de la simulación.');
     const doc = o.container.ownerDocument || document;
-    let places = o.places, list = [], lastKey = '', timer = null, pins = [];
+    let places = o.places, list = [], lastKey = '', timer = null, pins = [], running = false;
+    const alerted = new Set();   // puntos con alerta ya preparada
+    let centerEl = null;         // contenedor del centro de alertas (para llevar a la persona ahí)
     const notify = () => { if (typeof o.onChange === 'function') { try { o.onChange(); } catch (e) { /* noop */ } } };
 
     o.container.classList.add('ecfp');
@@ -191,10 +207,17 @@
           </div>
           <div class="ecfp-item-actions">
             <button type="button" class="ecfp-btn ecfp-btn--primary" data-act="focus" data-n="${p.n}">Ver en 3D</button>
+            ${o.alerts ? alertButton(p) : ''}
             <button type="button" class="ecfp-btn" data-act="copy" data-n="${p.n}">Copiar</button>
             <a class="ecfp-btn" href="https://www.openstreetmap.org/?mlat=${coord(p.lat)}&amp;mlon=${coord(p.lng)}#map=18/${coord(p.lat)}/${coord(p.lng)}" target="_blank" rel="noopener">Mapa</a>
           </div>
         </li>`).join('');
+    }
+    function alertButton(p) {
+      if (alerted.has(pointKey(p))) return `<button type="button" class="ecfp-btn ecfp-btn--done" data-act="alert" data-n="${p.n}" title="Ver la alerta en el centro de alertas">Alerta lista ✓</button>`;
+      return running
+        ? `<button type="button" class="ecfp-btn ecfp-btn--alert" disabled title="Espera a que termine la simulación">Preparar alerta</button>`
+        : `<button type="button" class="ecfp-btn ecfp-btn--alert" data-act="alert" data-n="${p.n}">Preparar alerta</button>`;
     }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -248,6 +271,18 @@
       const p = list.find(x => String(x.n) === b.dataset.n);
       const act = b.dataset.act;
       if (act === 'focus') focus(p);
+      else if (act === 'alert' && p && o.alerts) {
+        if (alerted.has(pointKey(p))) {   // ya preparada: solo ir al centro de alertas (sin duplicarla)
+          if (centerEl && centerEl.scrollIntoView) centerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        const pay = alertPayload(p);
+        let r = null; try { r = o.alerts.prepareFor(pay.zone, pay.scenario); } catch (err) { r = null; }
+        if (r && r.ok) {
+          alerted.add(pointKey(p)); centerEl = r.element || centerEl; lastKey = ''; refresh();
+          if (r.element && r.element.scrollIntoView) r.element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else b.textContent = 'Centro de alertas no disponible';
+      }
       else if (act === 'copy' && p) {
         const text = `${coord(p.lat)}, ${coord(p.lng)}`;
         const done = () => { b.textContent = 'Copiado'; setTimeout(() => { b.textContent = 'Copiar'; }, 1500); };
@@ -259,6 +294,7 @@
 
     function refresh() {
       const st = o.source.current();
+      running = !!(st && st.running);
       const pts = collectPoints(st);
       const key = pts.map(p => `${Math.round(p.x)},${Math.round(p.z)},${p.depth.toFixed(2)}`).join('|') + '|' + (st && st.running) + '|' + (st && st.water);
       if (key === lastKey) return false;
@@ -284,5 +320,5 @@
     };
   }
 
-  return { version: '1.0.0', create, collectPoints, describe, nameFor, levelFor, toLatLng, toCSV, toGeoJSON, buildingsWithin, LEVELS, shortName };
+  return { version: '1.0.0', create, alertPayload, collectPoints, describe, nameFor, levelFor, toLatLng, toCSV, toGeoJSON, buildingsWithin, LEVELS, shortName };
 });

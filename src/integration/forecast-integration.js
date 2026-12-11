@@ -139,6 +139,7 @@
           container: hosts.floodPoints, source: ports.flood, placesUrl: d.placesDataUrl || 'assets/santo-domingo-places.json',
           THREE: sceneAccess.THREE, scene: sceneAccess.scene, camera: sceneAccess.camera, controls: sceneAccess.controls,
           stage: hosts.overlay || null,
+          alerts: Ports.implementsPort(ports.alerts, 'AlertTarget') ? ports.alerts : null,
           onChange: () => { if (out.scheduler) out.scheduler.requestRender(); }
         }));
       }
@@ -194,7 +195,7 @@
       ports: {
         sector: A.sectorSource(), area: A.cityArea(), ambience: A.ambience(),
         scene: A.sceneAccess, render: A.renderTarget,
-        environment: A.environment, simulation: A.simulationState(), flood: A.floodState(),
+        environment: A.environment, simulation: A.simulationState(), flood: A.floodState(), alerts: A.alertCenter(),
         activity: [A.simulationActivity(), A.gestureActivity()]
       },
       leaflet: win.L

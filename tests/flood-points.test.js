@@ -88,3 +88,45 @@ test('integración: panel en Simulación, conectado a la simulación', () => {
   assert.match(read('src/integration/app-adapters.js'), /function floodState\(\)/);
   assert.match(read('src/integration/forecast-integration.js'), /modules\.FloodPoints\.create/);
 });
+
+// ---------- Conexión con el centro de alertas (módulo real de Daya) ----------
+test('alerta de un punto: nombre, coordenadas y riesgo según la profundidad', () => {
+  const [p] = FP.describe([{ kind: 'bajo', x: 0, z: 0, radius: 58.6, depth: 0.427 }], places, []);
+  const pay = FP.alertPayload(p);
+  assert.match(pay.zone.name, / y .* · /, 'calle y cruce · barrio');
+  assert.equal(pay.zone.lat, -0.253734); assert.equal(pay.zone.lng, -79.176284); assert.equal(pay.zone.radius, 59);
+  assert.equal(pay.scenario.riskLevel, 'alto'); assert.equal(pay.scenario.depth, 0.43);
+  assert.match(pay.scenario.note, /Punto inundado n\.º 1/);
+  const risk = d => FP.alertPayload(FP.describe([{ kind: 'bajo', x: 0, z: 0, radius: 30, depth: d }], null, [])[0]).scenario.riskLevel;
+  assert.deepEqual([0.05, 0.2, 0.45, 0.8].map(risk), ['bajo', 'medio', 'alto', 'critico']);
+});
+
+test('adaptador: prepara la alerta del punto en el centro de alertas real', () => {
+  const RC = require('../src/response-center.js');
+  const A = require('../src/integration/app-adapters.js');
+  global.responseCenter = RC.create({});
+  global.state = { duration: 2, progress: 1, rain: 60, permeable: false, rainGardens: false, drainUpgrade: false };
+  try {
+    const [p] = FP.describe([{ kind: 'bajo', x: 480, z: -520, radius: 40, depth: 0.34 }], places, []);
+    const pay = FP.alertPayload(p);
+    const r = A.alertCenter().prepareFor(pay.zone, pay.scenario);
+    assert.equal(r.ok, true);
+    const h = global.responseCenter.getHistory();
+    assert.equal(h.length, 1); assert.equal(h[0].type, 'alert');
+    assert.equal(h[0].zone.name, pay.zone.name, 'la alerta lleva el nombre del punto');
+    assert.equal(h[0].zone.lat, pay.zone.lat); assert.equal(h[0].riskKey, 'alto'); assert.equal(h[0].depth, 0.34);
+    // y se puede pedir apoyo para ese mismo punto
+    const s = global.responseCenter.registerSupport('pumping');
+    assert.equal(s.zone.name, pay.zone.name);
+  } finally { delete global.responseCenter; delete global.state; }
+});
+
+test('adaptador: sin centro de alertas responde «no disponible» sin fallar', () => {
+  const A = require('../src/integration/app-adapters.js');
+  assert.deepEqual(A.alertCenter().prepareFor({ name: 'x' }, {}), { ok: false });
+});
+
+test('integración: el panel recibe el centro de alertas', () => {
+  assert.match(read('src/integration/forecast-integration.js'), /alerts: Ports\.implementsPort\(ports\.alerts, 'AlertTarget'\)/);
+  assert.match(read('src/flood-points.js'), /Espera a que termine la simulación/);
+});

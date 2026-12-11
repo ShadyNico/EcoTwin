@@ -49,3 +49,10 @@
   .ecfp-item-actions .ecfp-btn { flex: 1; }
   .ecfp-list { max-height: none; }
 }
+
+/* Conexión con el centro de alertas */
+.ecfp-btn--alert { border-color: #e0662b; color: #b4481a; }
+.ecfp-btn--alert:hover { background: rgba(224, 102, 43, .08); border-color: #e0662b; }
+.ecfp-btn--alert:disabled { opacity: .5; cursor: not-allowed; }
+.ecfp-btn--done { border-color: var(--accent, #087f75); color: var(--accent, #087f75); background: var(--accent-soft, rgba(8, 127, 117, .1)); }
+[data-theme="dark"] .ecfp-btn--alert { color: #f39a5c; border-color: #f39a5c; }
