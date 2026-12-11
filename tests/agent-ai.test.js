@@ -10,6 +10,10 @@ const SCHEMA_SQL = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'
 let sqlite = null;
 try { sqlite = require('node:sqlite'); } catch (e) { /* Node < 22 */ }
 const needsDb = sqlite ? test : test.skip;
+// El SDK de Claude solo hace falta para la prueba de sus tipos de error (el bot del equipo no instala dependencias).
+let hasSdk = true;
+try { require.resolve('@anthropic-ai/sdk'); } catch (e) { hasSdk = false; }
+const needsDbAndSdk = sqlite && hasSdk ? test : test.skip;
 function fakeD1() {
   const db = new sqlite.DatabaseSync(':memory:');
   db.exec(SCHEMA_SQL);
@@ -118,7 +122,7 @@ needsDb('servidor: responde, guarda en caché y limita el uso', async () => {
   assert.equal(over.status, 429); assert.equal((await over.json()).code, 'limit_ip');
 });
 
-needsDb('servidor: errores claros y la app sigue con las reglas', async () => {
+needsDbAndSdk('servidor: errores claros y la app sigue con las reglas', async () => {
   const { handleAgent } = await core();
   const { default: Anthropic } = await sdk();
   const body = RA.aiSummary(input);

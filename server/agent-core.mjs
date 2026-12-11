@@ -15,7 +15,15 @@
  *  - Claude solo explica y prioriza: los números y el nivel de riesgo vienen del simulador.
  * Usa solo APIs web estándar + el SDK oficial, así que se prueba en Node con un cliente simulado.
  */
-import Anthropic from '@anthropic-ai/sdk';
+// El SDK de Claude se carga solo cuando se usa Claude: Workers AI (gratis) no lo necesita,
+// y las pruebas y la validación del equipo corren sin instalar dependencias.
+let anthropicSdk;
+async function loadAnthropic() {
+  if (anthropicSdk === undefined) {
+    try { anthropicSdk = (await import('@anthropic-ai/sdk')).default; } catch (e) { anthropicSdk = null; }
+  }
+  return anthropicSdk;
+}
 
 export const MODEL = 'claude-opus-5-5';
 export const WORKERS_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';   // admite respuesta JSON con esquema
@@ -239,12 +247,17 @@ export async function handleAgent(request, env, opts = {}) {
     r = await askWorkersAI(env.AI, summary);
     if (r.error === 'quota') return fail(429, 'Se acabó la cuota gratuita de IA de hoy. Vuelve mañana; mientras tanto se muestran las reglas.', 'quota');
     if (r.error === 'api') return fail(502, 'La IA no respondió. Se muestran las reglas del simulador.', 'api');
-  } else try { r = await askClaude(opts.client || new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), summary); }
-  catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return fail(429, 'La IA está ocupada en este momento. Intenta en un minuto.', 'busy');
-    if (e instanceof Anthropic.AuthenticationError) return fail(503, 'La clave de la IA no es válida. Revisa la configuración del sitio.', 'bad_key');
-    if (e instanceof Anthropic.APIError) return fail(502, 'La IA no respondió. Se muestran las reglas del simulador.', 'api');
-    return fail(502, 'No se pudo contactar a la IA.', 'network');
+  } else {
+    const Anthropic = await loadAnthropic();
+    if (!Anthropic && !opts.client) return fail(503, 'Falta el SDK de Claude en el servidor. Se muestran las reglas del simulador.', 'no_sdk');
+    try { r = await askClaude(opts.client || new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), summary); }
+    catch (e) {
+      if (!Anthropic) return fail(502, 'No se pudo contactar a la IA.', 'network');
+      if (e instanceof Anthropic.RateLimitError) return fail(429, 'La IA está ocupada en este momento. Intenta en un minuto.', 'busy');
+      if (e instanceof Anthropic.AuthenticationError) return fail(503, 'La clave de la IA no es válida. Revisa la configuración del sitio.', 'bad_key');
+      if (e instanceof Anthropic.APIError) return fail(502, 'La IA no respondió. Se muestran las reglas del simulador.', 'api');
+      return fail(502, 'No se pudo contactar a la IA.', 'network');
+    }
   }
   if (r.error === 'refusal') return fail(502, 'La IA no pudo analizar este escenario. Se muestran las reglas del simulador.', 'refusal');
   if (r.error) return fail(502, 'La respuesta de la IA no fue válida. Intenta de nuevo.', r.error);
