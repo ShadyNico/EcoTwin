@@ -4,10 +4,11 @@
 
 /* ---------- Pantallas táctiles (celular / tablet) ---------- */
 @media (pointer: coarse) {
-  /* Botones y enlaces con área cómoda para el dedo (mín. 40 px de alto) */
+  /* Botones y enlaces con área cómoda para el dedo (44 px de alto, como recomienda Apple) */
   .tool-button, .text-button, .street-view-button, .share-button, .simulate-button,
-  .page-index a, .ecew-seg button, .ecew-btn, .eclr-refresh, .eclr3d-btn, .gmc-toggle {
-    min-height: 40px;
+  .page-index a, .ecew-seg button, .ecew-btn, .eclr-refresh, .eclr3d-btn, .gmc-toggle,
+  .ecr-place, .ecr-locate, .ecr-submit, .ecr-report-actions button, .eclr-item-btn, .eclr-more, .sec-nav-item, .sec-pager-link {
+    min-height: 44px; /* medida táctil de Apple */
   }
   /* 16 px evita que el celular haga zoom automático al escribir en un campo */
   input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea {
@@ -45,7 +46,7 @@
   .tool-button, .text-button, .street-view-button, .map-chip, .map-depth-chip, .map-caption,
   .map-legend, .legend-values small, .section-kicker, .map-stat small, .map-footer-right,
   .field-label, .range-labels, .sim-time, .area-instruction, .page-footer {
-    font-size: 11px !important;
+    font-size: 12px !important; /* mínimo legible (escala de Apple) */
   }
 
   /* Bloques de la página un poco más compactos */

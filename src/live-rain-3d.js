@@ -24,6 +24,7 @@
 
   const DEFAULTS = {
     THREE: null, scene: null, camera: null, controls: null, sunLight: null,
+      mood: true,   // false: no oscurece el sol ni la niebla (lo hace EcoTwinSceneWeather)
     overlay: null,            // elemento donde se muestra el aviso (p. ej. .map-stage)
     // Área de toda la ciudad: { minX, maxX, minZ, maxZ, baseY } o función que la devuelve.
     // Con ella llueve sobre TODO Santo Domingo; sin ella, alrededor de lo que mira la cámara.
@@ -134,6 +135,7 @@
 
     // ---------------- Ambiente (luz y niebla) ----------------
     function applyMood(dim) {
+      if (o.mood === false) return;
       const sun = o.sunLight, fog = o.scene.fog;
       if (dim > 0) {
         if (sun && s.lightBase == null) s.lightBase = sun.intensity;

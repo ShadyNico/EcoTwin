@@ -1,0 +1,44 @@
+/* EcoTwin · Hojas desde abajo (celular). Ver src/bottom-sheet.js */
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0, 0, 0, .42);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  animation: sheet-fade .2s ease-out;
+}
+.sheet-backdrop[hidden] { display: none; }
+body.sheet-open { overflow: hidden; }
+
+@media (max-width: 640px) {
+  details[data-sheet].is-sheet[open] {
+    position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+    z-index: 2001 !important; margin: 0 !important;
+    max-height: 85vh; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: 0 var(--s-2, 16px) calc(var(--s-3, 24px) + env(safe-area-inset-bottom)) !important;
+    background: var(--panel, #fff) !important; color: var(--text, #172b35);
+    border: 0 !important; border-radius: 16px 16px 0 0 !important;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .22) !important;
+    animation: sheet-up .25s cubic-bezier(.2, .8, .2, 1);
+  }
+  /* Título fijo arriba con la «agarradera» y el ✕ para cerrar */
+  details[data-sheet].is-sheet[open] > summary {
+    position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+    margin: 0 calc(-1 * var(--s-2, 16px)) var(--s-1, 8px); padding: 22px var(--s-2, 16px) 12px !important;
+    background: inherit; border-bottom: 1px solid var(--line, #d8e1e5);
+    font-size: 17px !important; list-style: none; color: var(--text, #172b35) !important;
+  }
+  details[data-sheet].is-sheet[open] > summary::-webkit-details-marker { display: none; }
+  details[data-sheet].is-sheet[open] > summary::before {
+    content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 36px; height: 5px; border-radius: 3px; background: var(--line, #d8e1e5);
+  }
+  details[data-sheet].is-sheet[open] > summary::after {
+    content: '✕'; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--fill, rgba(0, 0, 0, .06)); color: var(--muted, #596e78); font-size: 14px;
+  }
+}
+
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-backdrop, details[data-sheet].is-sheet[open] { animation: none !important; }
+}

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#071713" />
   <title>EcoTwin · Simulador urbano</title>
+  <!-- Tema claro/oscuro: se aplica antes de dibujar la página -->
+  <script src="src/theme.js"></script>
   <!-- Icono de la pestaña (gota). Evita el 404 de /favicon.ico sin agregar archivos. -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💧</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,6 +25,13 @@
   <link rel="stylesheet" href="src/section-nav.css" />
   <!-- Menos ruido: oculta lo decorativo y duplicado -->
   <link rel="stylesheet" href="src/declutter.css" />
+  <!-- Estilo inspirado en Apple: tipografía del sistema, escala, 8 px, un acento -->
+  <link rel="stylesheet" href="src/apple-style.css" />
+  <!-- Hojas desde abajo (celular) y modo oscuro -->
+  <link rel="stylesheet" href="src/bottom-sheet.css" />
+  <link rel="stylesheet" href="src/satellite-ground.css" />
+  <link rel="stylesheet" href="src/flood-points.css" />
+  <link rel="stylesheet" href="src/dark-mode.css" />
   <!-- Organización visual en bloques (va al final para ordenar el espaciado) -->
   <link rel="stylesheet" href="src/page-layout.css" />
   <!-- Ajustes para celular y pantallas táctiles (siempre el último) -->
@@ -86,6 +95,7 @@
   
           <aside class="control-column">
             <article class="control-card"><div class="step-heading control-step"><span class="step-number">3</span><div><span class="section-kicker">PREPARA LA LLUVIA</span><h2>Diseña el escenario</h2></div></div><div class="rain-reading"><div><strong id="rainValue">35</strong><span>mm/h</span></div><span class="rain-tag"><span>◉</span> Moderada</span></div><label class="field-label" for="rainSlider">Intensidad de lluvia</label><input id="rainSlider" type="range" min="5" max="100" value="35" aria-label="Intensidad de lluvia"><div class="range-labels"><span>Ligera</span><span>Extrema</span></div><button class="nino-preset" id="ninoPreset">⚡ Cargar escenario extremo de lluvia</button><p class="nino-note" id="rainModelNote">Escenario didáctico; no es un pronóstico ni representa todo El Niño.</p><div class="weather-row"><select id="weatherPreset" class="weather-select"><option value="none">Datos históricos / clima…</option><option value="live">Consultar lluvia real en Santo Domingo</option><option value="nino1997">El Niño 1997–98</option><option value="nino2015">El Niño 2015–16</option><option value="nino2023">El Niño 2022–23</option></select><button class="weather-btn" id="liveWeather" title="Consultar lluvia real en Santo Domingo" aria-label="Consultar lluvia real en Santo Domingo">🛰</button></div><div class="divider"></div><div class="control-row"><div><b>Duración</b><small>Tiempo de precipitación</small></div><div class="select-wrap"><select id="duration"><option value="1">1 hora</option><option value="2">2 horas</option><option value="3">3 horas</option></select></div></div><details class="advanced-controls"><summary>Opciones avanzadas <small>Drenaje, obstrucciones y prevención</small></summary><div class="control-row"><div><b>Obstrucciones</b><small>Simula sumideros bloqueados</small></div><button class="toggle on" id="blockageToggle" aria-label="Activar obstrucciones"><span></span></button></div><div class="control-row"><div><b>Drenaje</b><small>Capacidad simplificada</small></div><button class="toggle on" id="drainToggle" aria-label="Activar drenaje"><span></span></button></div><div class="divider"></div><div class="mitigation-head"><span class="section-kicker">MITIGACIÓN · INFRAESTRUCTURA VERDE</span><span class="mitigation-save" id="mitigationReadout"></span></div><div class="control-row"><div><b>Pavimento permeable</b><small>Reduce la escorrentía</small></div><button class="toggle" id="permToggle" aria-label="Pavimento permeable"><span></span></button></div><div class="control-row"><div><b>Jardines de lluvia</b><small>Retención natural</small></div><button class="toggle" id="gardenToggle" aria-label="Jardines de lluvia"><span></span></button></div><div class="control-row"><div><b>Mejora de drenaje</b><small>Mayor capacidad</small></div><button class="toggle" id="drainUpgrade" aria-label="Mejora de drenaje"><span></span></button></div></details><button class="simulate-button" id="simulate"><span>▶</span> Simular lluvia en este sector <kbd>↵</kbd></button><p class="sim-time" id="simTime">Sector central listo. Haz clic en el mapa para moverlo.</p></article></aside>
+          <section id="floodPoints" aria-label="Puntos inundados de la simulación"></section>
           <section class="insights-grid" aria-label="Resultados de la simulación">
             <article class="impact-card"><div class="impact-header"><div><span class="section-kicker">LECTURA DEL ESCENARIO</span><span class="info-dot" title="El relieve es aproximado; no es un modelo hidrológico calibrado.">i</span></div><span class="risk-pill" id="riskPill"><i></i> Lluvia localizada</span></div><div class="impact-number"><strong id="affectedValue">0</strong><span>zonas bajas de referencia dentro del área modelada</span></div><div class="impact-bar"><span id="impactBar"></span></div><div class="impact-foot"><span id="areaAffected">No calcula el área inundada</span><span id="percentAffected">Máx. local 0 m</span></div><div class="impact-note"><span>↗</span><p id="recommendation">La escena ilustra acumulación local. No predice qué viviendas se inundan.</p></div></article><article class="agent-card" id="agentCard"><div class="agent-header"><div><span class="section-kicker">AGENTE DE RIESGO · IA</span><h2>Análisis y recomendaciones</h2></div><span class="agent-risk risk-low" id="agentRisk">Riesgo bajo</span></div><p class="agent-narrative" id="agentNarrative">Ejecuta una simulación para obtener el informe del sector.</p><div class="agent-metrics" id="agentMetrics"></div><ul class="agent-recs" id="agentRecommendations"></ul><button class="agent-run" id="agentRun">✨ Reevaluar con el agente</button></article>
           </section>
@@ -136,11 +146,16 @@
   <script src="src/render-scheduler.js"></script>
   <script src="src/camera-limits.js"></script>
   <!-- Integración: interfaces → adaptadores de app.js → conexión -->
+  <script src="src/scene-weather.js"></script>
+  <script src="src/satellite-ground.js"></script>
+  <script src="src/city-realism.js"></script>
+  <script src="src/flood-points.js"></script>
   <script src="src/integration/ports.js"></script>
   <script src="src/integration/app-adapters.js"></script>
   <script src="src/integration/forecast-integration.js"></script>
   <!-- Navegación por secciones (una a la vez) -->
   <script src="src/section-nav.js"></script>
+  <script src="src/bottom-sheet.js"></script>
   <script src="src/declutter.js"></script>
 </body>
 </html>

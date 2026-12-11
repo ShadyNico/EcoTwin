@@ -52,7 +52,7 @@ test('preparada para celular: viewport, estilos táctiles y tamaños mínimos', 
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1"/);
   const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'responsive.css'), 'utf8');
   assert.match(css, /@media \(pointer: coarse\)/, 'reglas para pantallas táctiles');
-  assert.match(css, /min-height: 40px/, 'botones cómodos para el dedo');
+  assert.match(css, /min-height: 44px/, 'botones cómodos para el dedo (44 px, medida de Apple)');
   assert.match(css, /font-size: 16px/, 'evita el zoom automático al escribir');
   assert.match(css, /@media \(max-width: 640px\)/, 'reglas para teléfonos');
 });

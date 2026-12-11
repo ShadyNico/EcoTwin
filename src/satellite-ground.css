@@ -1,0 +1,25 @@
+/* EcoTwin · Créditos del mapa 3D (foto satelital y OpenStreetMap) y botón «Satélite» */
+.map-credits {
+  position: absolute; right: 8px; bottom: 8px; z-index: 6;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  max-width: calc(100% - 16px); pointer-events: none;
+}
+.map-credit {
+  padding: 2px 8px; border-radius: 6px;
+  font-size: 12px; line-height: 1.5; color: #24323a;
+  background: rgba(255, 255, 255, .78);
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.map-credit[hidden] { display: none; }
+.sat-credit.is-error { background: rgba(255, 236, 232, .95); color: #8d2a20; white-space: normal; }
+
+.sat-toggle[aria-busy] { cursor: progress; opacity: .8; }
+.sat-toggle .sat-icon { font-size: 13px; }
+
+[data-theme="dark"] .map-credit { background: rgba(21, 28, 32, .82); color: #c9d6db; }
+[data-theme="dark"] .sat-credit.is-error { background: rgba(90, 40, 34, .92); color: #ffd2ca; }
+
+/* En celular: más angosto para no tapar el aviso de lluvia */
+@media (max-width: 640px) {
+  .map-credits { right: 6px; bottom: 6px; max-width: 60%; }
+}

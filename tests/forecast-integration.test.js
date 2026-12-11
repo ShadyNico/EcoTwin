@@ -62,7 +62,7 @@ function fakeModules(calls) {
 const feed = mmh => ({ status: 'ready', list: [{ id: 'santo-domingo', status: 'ok', raining: mmh > 0, mmh, label: 'Lluvia ligera', time: 1 }] });
 
 test('rainFromFeed: toma la lluvia de la ciudad y descarta estados no listos', () => {
-  assert.deepEqual(rainFromFeed(feed(1.2)), { mmh: 1.2, label: 'Lluvia ligera', place: 'Santo Domingo', time: 1 });
+  assert.deepEqual(rainFromFeed(feed(1.2)), { mmh: 1.2, label: 'Lluvia ligera', place: 'Santo Domingo', time: 1, cloudCover: null });
   assert.equal(rainFromFeed(feed(0)).mmh, 0);
   assert.equal(rainFromFeed({ status: 'loading' }), null);
   assert.equal(rainFromFeed(null), null);

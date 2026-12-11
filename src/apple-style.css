@@ -1,0 +1,179 @@
+/* EcoTwin · Estilo inspirado en las guías de Apple (Human Interface Guidelines)
+   ----------------------------------------------------------------------------
+   1. Tipografía del sistema (SF en iPhone/Mac, Segoe UI en Windows, Roboto en Android)
+      con una escala fija de tamaños.
+   2. Espaciado de 8 en 8.
+   3. Un solo color de acento (verde azulado); el resto, grises.
+   4. Áreas táctiles de 44 px (ver responsive.css).
+   No usa la fuente SF Pro ni SF Symbols (licencia exclusiva de Apple): usa la fuente
+   del sistema del dispositivo, como recomienda Apple para la web.
+   Se carga después de los estilos de cada módulo; no modifica styles.css. */
+
+:root {
+  /* 1. Tipografía */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: var(--font);
+  --t-large: clamp(28px, 3.2vw, 34px);  /* título de la página */
+  --t-title: clamp(20px, 2vw, 24px);    /* título de sección */
+  --t-headline: 17px;                   /* título de tarjeta */
+  --t-body: 15px;                       /* texto normal */
+  --t-callout: 14px;                    /* botones y controles */
+  --t-footnote: 13px;                   /* notas */
+  --t-caption: 12px;                    /* etiquetas pequeñas: el mínimo */
+
+  /* 2. Espaciado (múltiplos de 8) */
+  --s-1: 8px; --s-2: 16px; --s-3: 24px; --s-4: 32px; --s-6: 48px;
+
+  /* 3. Color: un acento, grises neutros */
+  --accent: var(--green, #087f75);
+  --accent-soft: rgba(8, 127, 117, .10);
+  --label: var(--text, #172b35);
+  --label-2: var(--muted, #596e78);
+  --separator: rgba(23, 43, 53, .10);
+  --fill: rgba(23, 43, 53, .05);
+
+  /* Formas y sombras suaves */
+  --r-card: 16px; --r-control: 10px;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 16px rgba(16, 24, 40, .05);
+}
+
+body {
+  font-family: var(--font);
+  font-size: var(--t-body);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font-family: var(--font); }
+
+/* ---------- Jerarquía de títulos ---------- */
+.page-heading h1 { font-size: var(--t-large) !important; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.page-heading p { font-size: var(--t-body) !important; color: var(--label-2) !important; }
+.page-group-title { font-size: var(--t-title) !important; letter-spacing: -.01em; }
+.page-group-desc { font-size: var(--t-body) !important; }
+.page-group-kicker, .section-kicker, .ecew-kicker, .eclr-kicker, .ecrc-kicker, .ecr-kicker, .dc-group-title {
+  font: 600 var(--t-caption)/1.3 var(--font) !important; letter-spacing: .04em !important; color: var(--label-2) !important;
+}
+.page-group-kicker { color: var(--accent) !important; }
+.ecew-title, .eclr-title, .ecrc-title, .control-card h2, .location-heading h2, .bottom-heading h2, .ecr-heading h2 {
+  font-size: var(--t-headline) !important; font-weight: 700; letter-spacing: -.01em;
+}
+
+/* Texto pequeño: nada por debajo de 12 px */
+.main-content small, .section-kicker, .map-chip, .map-depth-chip, .map-caption, .legend-values small,
+.range-labels, .sim-time, .field-label, .area-instruction, .impact-foot, .agent-metrics,
+.ecr-placement, .ecr-form label small, .ecr-report small, .ecr-report-top time, .ecrc-chip {
+  font-size: max(var(--t-caption), 1em) !important;
+}
+.ecr-form label, .ecr-description, .ecr-callout, .ecr-message, .ecrc-hint { font-size: var(--t-footnote) !important; }
+
+/* ---------- Tarjetas: esquinas, borde fino y sombra suave ---------- */
+.location-card, .map-card, .control-card, .impact-card, .agent-card, .chart-card, .scenario-card,
+.ecew, .eclr, .ecrc-root, .ecr-root {
+  border-radius: var(--r-card) !important;
+  border: 1px solid var(--separator) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+.ecew, .eclr { padding: var(--s-2) !important; gap: var(--s-2) !important; }
+@media (min-width: 900px) { .ecew, .eclr { padding: var(--s-3) !important; } }
+
+/* ---------- Un solo acento: acción principal ---------- */
+.simulate-button, .share-button, .ecr-submit, .ecr-locate, .sec-pager-next, .ecrc-btn--primary {
+  background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important;
+  border-radius: 12px !important; font: 600 var(--t-callout) var(--font) !important; min-height: 44px;
+}
+.simulate-button:hover, .share-button:hover, .ecr-submit:hover, .ecr-locate:hover, .ecrc-btn--primary:hover { filter: brightness(1.06); }
+
+/* Acciones secundarias: fondo gris suave, texto en color de la etiqueta */
+.tool-button, .ecr-place, .ecr-form-actions button:not(.ecr-submit), .ecr-report-actions button, .ecrc-btn:not(.ecrc-btn--primary),
+.eclr-refresh, .ecew-btn, .sec-pager-prev, .street-view-button {
+  background: var(--fill) !important; border: 1px solid transparent !important; color: var(--label) !important;
+  border-radius: var(--r-control) !important; font: 600 var(--t-footnote) var(--font) !important;
+}
+.ecr-report-actions .ecr-delete { color: var(--red, #bb4a3b) !important; }
+
+/* Estados «activo» con el mismo acento (antes había verdes y morados distintos) */
+.tool-button.active, .map-tools #landmarkLayer.active, .ecew-seg button[aria-pressed="true"] {
+  background: var(--accent-soft) !important; color: var(--accent) !important; border-color: transparent !important;
+}
+.ecew-seg { border-radius: var(--r-control) !important; background: var(--fill); padding: 2px; border: 0 !important; }
+.ecew-seg button { border: 0 !important; border-radius: 8px !important; background: transparent; font: 600 var(--t-footnote) var(--font) !important; }
+
+/* Enlaces de texto con el acento */
+.text-button, .ecew-more > summary, .ecew-official-more > summary, .eclr-more { color: var(--accent) !important; }
+
+/* ---------- Formularios ---------- */
+.main-content select, .main-content textarea,
+.main-content input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  border-radius: var(--r-control) !important; border: 1px solid var(--separator) !important;
+  background: #fff; color: var(--label); font: var(--t-body) var(--font) !important; padding: 10px 12px !important; min-height: 44px;
+}
+.main-content select:focus-visible, .main-content textarea:focus-visible, .main-content input:focus-visible {
+  outline: 3px solid var(--accent-soft); border-color: var(--accent) !important;
+}
+input[type="range"] { accent-color: var(--accent); }
+
+/* ---------- Espaciado de 8 en 8 ---------- */
+.page-group-head { gap: var(--s-2) !important; padding-bottom: var(--s-2) !important; margin-bottom: var(--s-3) !important; }
+.page-group-body { gap: var(--s-3) !important; }
+.sec-pager { margin-top: var(--s-1); padding-top: var(--s-2); }
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1024px) {
+  .page-group-body { gap: var(--s-2) !important; }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 640px) {
+  :root { --t-body: 16px; --t-callout: 15px; --r-card: 14px; }
+  .page-group-head { margin-bottom: var(--s-2) !important; }
+  .ecew, .eclr { padding: var(--s-2) !important; }
+  /* Acciones principales a todo el ancho, más fáciles de tocar */
+  .simulate-button, .ecr-submit, .ecr-locate { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}
+
+/* =====================================================================
+   Punto 2 · Espaciado de 8 en 8 también DENTRO de las tarjetas
+   (antes: 10, 11, 12, 13, 14, 15 px según quién hizo cada parte)
+   ===================================================================== */
+.location-heading { padding: var(--s-2) var(--s-3) !important; gap: var(--s-2) !important; }
+.map-toolbar { padding: var(--s-1) var(--s-2) !important; gap: var(--s-1) !important; }
+.control-card, .impact-card, .agent-card, .chart-card, .scenario-card, .ecrc-root, .ecr-root { padding: var(--s-3) !important; }
+.control-row { padding: var(--s-1) 0 !important; }
+.dashboard-grid, .bottom-grid, .insights-grid, .ecr-list, .ecr-form, .eclr-body { gap: var(--s-2) !important; }
+.map-tools, .ecr-report-actions, .ecr-form-actions, .ecr-place-row { gap: var(--s-1) !important; }
+.ecew-metrics, .ecew-official-list, .ecew-days { gap: var(--s-1) !important; }
+.ecew-metric, .eclr-item-btn, .ecr-report { padding: var(--s-1) var(--s-2) !important; }
+@media (max-width: 640px) {
+  .location-heading, .control-card, .impact-card, .agent-card, .chart-card, .scenario-card, .ecrc-root, .ecr-root { padding: var(--s-2) !important; }
+}
+
+/* =====================================================================
+   Punto 3 · Un solo acento: fuera los tonos que no significan nada
+   Se mantienen los colores CON significado: semáforo, intensidad de lluvia,
+   nivel de riesgo, profundidad del agua y punto rojo «en vivo».
+   ===================================================================== */
+/* «Ligera / Moderada…» siempre salía naranja: ahora en el acento */
+.rain-tag { background: var(--accent-soft) !important; border-color: transparent !important; color: var(--accent) !important; }
+/* Botón de El Niño (naranja) → acción secundaria */
+.nino-preset { background: var(--fill) !important; border-color: transparent !important; color: var(--label) !important; border-radius: var(--r-control) !important; }
+/* «Reevaluar con el agente» usaba otro verde */
+.agent-run { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; border-radius: 12px !important; }
+/* Etiquetas «No oficial / Demostración»: gris neutro (el texto ya lo dice) */
+.ecew-badge, .ecrc-demo-badge {
+  background: var(--fill) !important; border: 0 !important; color: var(--label-2) !important;
+  font: 600 var(--t-caption) var(--font) !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+/* Tipo de reporte: pastilla neutra con un punto de color (el color queda solo como pista) */
+.ecr-badge { background: var(--fill) !important; color: var(--label) !important; gap: 6px; }
+.ecr-badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.ecr-badge-flood::before { background: #1768ad; }
+.ecr-badge-drain::before { background: #b26a00; }
+.ecr-badge-landslide::before { background: #a92d22; }
+/* Número de reportes y otros círculos en el acento */
+.ecr-count { background: var(--accent-soft) !important; color: var(--accent) !important; }

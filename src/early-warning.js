@@ -553,12 +553,12 @@
             </div>
           </div>
           <a class="ecew-911" data-ref="emergency" href="${EMERGENCY.url}"><b>${EMERGENCY.label}</b><span>${EMERGENCY.detail}</span></a>
-          <details class="ecew-official-more">
+          <details class="ecew-official-more" data-sheet>
             <summary>Ver avisos oficiales</summary>
             <ul class="ecew-official-list" data-ref="officialList"></ul>
           </details>
         </section>
-        <details class="ecew-more" data-ref="more" hidden>
+        <details class="ecew-more" data-ref="more" data-sheet hidden>
         <summary>Más detalles</summary>
         <div class="ecew-horizon" data-ref="horizonWrap" hidden>
           <span>Ver:</span>
