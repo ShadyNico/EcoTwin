@@ -8,8 +8,10 @@ function fakeTHREE() {
   class BufferGeometry { constructor() { this.attributes = {}; } setAttribute(n, a) { this.attributes[n] = a; } setDrawRange(s, c) { this.range = [s, c]; } dispose() { this.disposed = true; } }
   class BufferAttribute { constructor(a) { this.array = a; } }
   class LineBasicMaterial { constructor(o) { Object.assign(this, o); } dispose() {} }
+  class PointsMaterial { constructor(o) { Object.assign(this, o); } dispose() {} }
   class LineSegments { constructor(g, m) { this.geometry = g; this.material = m; } }
-  return { Color, BufferGeometry, BufferAttribute, LineBasicMaterial, LineSegments };
+  class Points { constructor(g, m) { this.geometry = g; this.material = m; } }
+  return { Color, BufferGeometry, BufferAttribute, LineBasicMaterial, LineSegments, PointsMaterial, Points };
 }
 function setup() {
   const THREE = fakeTHREE();
@@ -24,9 +26,9 @@ function setup() {
 test('gotas y efectos proporcionales a la intensidad', () => {
   assert.equal(R3.dropsFor(0), 0);
   assert.equal(R3.dropsFor(0.05), 0);
-  assert.equal(R3.dropsFor(1), 3020);
+  assert.equal(R3.dropsFor(1), 4650);
   assert.ok(R3.dropsFor(8) > R3.dropsFor(1), 'más lluvia, más gotas');
-  assert.equal(R3.dropsFor(100), 7000);
+  assert.equal(R3.dropsFor(100), 12000);
   assert.ok(R3.speedFor(10) > R3.speedFor(1));
   assert.equal(R3.dimFor(0), 0);
   assert.ok(R3.dimFor(20) <= 0.4);
@@ -34,16 +36,18 @@ test('gotas y efectos proporcionales a la intensidad', () => {
 
 test('llueve en el 3D solo cuando el dato real dice que llueve', () => {
   const { rain, scene, sunLight } = setup();
-  assert.equal(scene.children.length, 1);
+  assert.equal(scene.children.length, 2);
   assert.equal(rain.isActive(), false);
   rain.setRain({ mmh: 1.1, label: 'Lluvia ligera', time: 0 });
   assert.equal(rain.isActive(), true);
   assert.equal(rain.object.visible, true);
+  assert.equal(rain.points.visible, true, 'las gotas añaden puntas luminosas distinguibles');
   assert.ok(sunLight.intensity < 2, 'el cielo se oscurece');
   assert.equal(scene.fog.color.getHex(), 0x7d8c94);
   rain.setRain({ mmh: 0 });
   assert.equal(rain.isActive(), false);
   assert.equal(rain.object.visible, false);
+  assert.equal(rain.points.visible, false);
   assert.equal(sunLight.intensity, 2, 'la luz vuelve a su valor original');
   assert.equal(scene.fog.color.getHex(), 0xb7c6cf);
 });

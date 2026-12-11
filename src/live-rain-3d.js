@@ -29,8 +29,8 @@
     // Área de toda la ciudad: { minX, maxX, minZ, maxZ, baseY } o función que la devuelve.
     // Con ella llueve sobre TODO Santo Domingo; sin ella, alrededor de lo que mira la cámara.
     bounds: null,
-    maxDrops: 7000,
-    color: 0x8fb4cc,          // azul grisáceo: contrasta sobre la ciudad clara (la simulación usa celeste)
+    maxDrops: 12000,
+    color: 0x75d7ff,          // celeste luminoso para distinguir las gotas sobre el modelo claro
     timeZone: 'America/Guayaquil',
     now: null
   };
@@ -40,7 +40,7 @@
   /** Número de gotas según la intensidad (0 si no llueve). */
   function dropsFor(mmh, max) {
     if (!(mmh >= 0.1)) return 0;
-    return Math.round(clamp(2600 + mmh * 420, 2600, max || DEFAULTS.maxDrops));
+    return Math.round(clamp(4000 + mmh * 650, 4000, max || DEFAULTS.maxDrops));
   }
   /** Velocidad de caída (m/s) y oscurecimiento del cielo (0..0.4) según la intensidad. */
   function speedFor(mmh) { return clamp(55 + mmh * 6, 55, 140); }
@@ -60,13 +60,25 @@
     const attr = new THREE.BufferAttribute(pos, 3);
     geo.setAttribute('position', attr);
     geo.setDrawRange(0, 0);
-    const mat = new THREE.LineBasicMaterial({ color: o.color, transparent: true, opacity: 0.45, depthWrite: false });
+    const pointPos = new Float32Array(max * 3);
+    const pointGeo = new THREE.BufferGeometry();
+    const pointAttr = new THREE.BufferAttribute(pointPos, 3);
+    pointGeo.setAttribute('position', pointAttr);
+    pointGeo.setDrawRange(0, 0);
+    const mat = new THREE.LineBasicMaterial({ color: o.color, transparent: true, opacity: 0.9, depthWrite: false });
     const lines = new THREE.LineSegments(geo, mat);
     lines.frustumCulled = false;
     lines.visible = false;
     lines.renderOrder = 6;
     lines.name = 'lluvia-real';
     o.scene.add(lines);
+    const pointMat = new THREE.PointsMaterial({ color: 0xe1f8ff, size: 3.5, sizeAttenuation: false, transparent: true, opacity: 0.96, depthWrite: false });
+    const points = new THREE.Points(pointGeo, pointMat);
+    points.frustumCulled = false;
+    points.visible = false;
+    points.renderOrder = 7;
+    points.name = 'gotas-visibles-lluvia-real';
+    o.scene.add(points);
 
     const s = { rain: null, count: 0, enabled: true, suspended: false, last: 0,
       area: null, lightBase: null, fogBase: null, destroyed: false };
@@ -80,12 +92,12 @@
       if (b && [b.minX, b.maxX, b.minZ, b.maxZ].every(isFinite) && b.maxX > b.minX && b.maxZ > b.minZ) {
         const size = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
         return { city: true, minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ,
-          baseY: isFinite(b.baseY) ? b.baseY : 0, height: clamp(size * 0.17, 150, 520), len: clamp(size * 0.012, 8, 40) };
+          baseY: isFinite(b.baseY) ? b.baseY : 0, height: clamp(size * 0.17, 150, 520), len: clamp(size * 0.022, 16, 68) };
       }
       const t = target(), c = o.camera.position;
       const d = Math.hypot(c.x - t.x, c.y - t.y, c.z - t.z) || 500;
       const radius = clamp(d * 0.55, 90, 1100);
-      return { city: false, radius, height: clamp(radius * 0.6, 60, 520), len: clamp(radius * 0.05, 5, 40) };
+      return { city: false, radius, height: clamp(radius * 0.6, 60, 520), len: clamp(radius * 0.075, 10, 60) };
     }
     function spawn(i, anyHeight) {
       const A = s.area;
@@ -114,8 +126,11 @@
         const k = i * 6, x = c.x + dx[i], y = c.y + dy[i], z = c.z + dz[i];
         pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
         pos[k + 3] = x - slant; pos[k + 4] = y - len; pos[k + 5] = z - slant;
+        const p = i * 3;
+        pointPos[p] = x; pointPos[p + 1] = y; pointPos[p + 2] = z;
       }
       attr.needsUpdate = true;
+      pointAttr.needsUpdate = true;
     };
 
     // ---------------- Ambiente (luz y niebla) ----------------
@@ -147,8 +162,11 @@
       }
       s.count = count;
       geo.setDrawRange(0, count * 2);
+      pointGeo.setDrawRange(0, count);
       lines.visible = count > 0;
-      mat.opacity = clamp(0.5 + mmh * 0.03, 0.5, 0.75);
+      points.visible = count > 0;
+      mat.opacity = clamp(0.82 + mmh * 0.012, 0.82, 0.96);
+      pointMat.opacity = clamp(0.92 + mmh * 0.002, 0.92, 1);
       applyMood(on ? dimFor(mmh) : 0);
       renderChip();
     }
@@ -218,7 +236,7 @@
     function destroy() {
       if (s.destroyed) return;
       s.count = 0; applyMood(0);
-      o.scene.remove(lines); geo.dispose(); mat.dispose();
+      o.scene.remove(lines); o.scene.remove(points); geo.dispose(); pointGeo.dispose(); mat.dispose(); pointMat.dispose();
       if (o.controls && o.controls.removeEventListener) o.controls.removeEventListener('change', onControls);
       if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
       s.destroyed = true;
@@ -228,7 +246,7 @@
       setRain, setSuspended, setEnabled, destroy,
       isActive: () => s.count > 0,
       getState: () => ({ raining: !!(s.rain && s.rain.mmh >= 0.1), drops: s.count, enabled: s.enabled, suspended: s.suspended, rain: s.rain }),
-      object: lines
+      object: lines, points
     };
     return api;
   }

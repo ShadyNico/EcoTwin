@@ -50,8 +50,9 @@ jobs:
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
-          git fetch origin "pull/$PR_NUMBER/merge"
-          git checkout FETCH_HEAD
+          git fetch origin develop "refs/heads/${{ github.ref_name }}"
+          git checkout -B candidate origin/develop
+          git merge --no-edit "origin/${{ github.ref_name }}"
           node --check app.js
           node --check src/gesture-map-controls.js
           node --check src/response-center.js
