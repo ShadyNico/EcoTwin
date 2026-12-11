@@ -27,10 +27,25 @@ jobs:
           if [ -z "$PR_NUMBER" ]; then
             gh pr create --base develop --head "$HEAD_BRANCH" \
               --title "Integrar $HEAD_BRANCH en develop" \
-              --body "PR creado automáticamente al subir cambios a la rama $HEAD_BRANCH. El bot validará el candidato de integración; si pasa, lo integrará en develop."
+              --body "PR creado al subir cambios a $HEAD_BRANCH. Antes de integrar, el bot exige que la rama incluya el develop más reciente y valida el candidato completo. Si develop avanzó, actualiza tu rama y vuelve a subirla."
             PR_NUMBER=$(gh pr list --head "$HEAD_BRANCH" --base develop --json number --jq '.[0].number')
           fi
           echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+      - name: Exigir que la rama incluya el develop actual
+        id: sync
+        env:
+          HEAD_BRANCH: ${{ github.ref_name }}
+        run: |
+          git fetch origin \
+            "refs/heads/develop:refs/remotes/origin/develop" \
+            "refs/heads/$HEAD_BRANCH:refs/remotes/origin/$HEAD_BRANCH"
+          if git merge-base --is-ancestor origin/develop "origin/$HEAD_BRANCH"; then
+            echo "La rama incluye el develop actual."
+          else
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+            echo "::error::La rama está atrasada. Integra origin/develop en tu rama y vuelve a hacer push."
+            exit 1
+          fi
       - name: Probar exactamente el candidato de merge
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
@@ -59,8 +74,13 @@ jobs:
             const prNumber = Number('${{ steps.pr.outputs.number }}');
             const pr = await github.rest.pulls.get({ ...context.repo, pull_number: prNumber });
             const run = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const branch = pr.data.head.ref;
+            const stale = '${{ steps.sync.outputs.stale }}' === 'true';
+            const guidance = stale
+              ? `Tu rama no contiene el último estado de develop. Actualízala y vuelve a subirla:\n\n\`\`\`bash\ngit fetch origin\ngit switch ${branch}\ngit merge origin/develop\ngit push origin ${branch}\n\`\`\``
+              : 'El candidato no pasó las pruebas o tiene conflictos. Revisa el paso fallido, corrige tu rama y vuelve a hacer push.';
             await github.rest.issues.createComment({
               ...context.repo,
               issue_number: prNumber,
-              body: `Hola @${pr.data.user.login}, el candidato de integración a develop no pasó las pruebas o tiene conflictos. Corrige tu rama y vuelve a hacer push. [Revisa el paso fallido aquí](${run}).`
+              body: `Hola @${pr.data.user.login}, ${guidance}\n\n[Revisa la ejecución del bot](${run}).`
             });
