@@ -282,7 +282,12 @@
 
     ui = buildUI();
     render();
-    return { load, getState, destroy, get element() { return ui ? ui.root : null; }, getLocations: () => locations.map(l => Object.assign({}, l)) };
+    /** Reajusta el mapa (p. ej. si se creó mientras su sección estaba oculta). */
+    function fitMap() {
+      if (!map) return false;
+      try { map.invalidateSize(); map.fitBounds(locations.map(l => [l.lat, l.lng]), { padding: [18, 18] }); return true; } catch (e) { return false; }
+    }
+    return { load, getState, destroy, fitMap, get element() { return ui ? ui.root : null; }, getLocations: () => locations.map(l => Object.assign({}, l)) };
   }
 
   return { version: '1.0.0', DEFAULT_LOCATIONS: DEFAULT_LOCATIONS.map(l => Object.assign({}, l)), create,

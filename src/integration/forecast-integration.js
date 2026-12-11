@@ -147,7 +147,14 @@
   }
 
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    const start = () => { window.EcoTwinForecast = bootstrap(window); };
+    const start = () => {
+      window.EcoTwinForecast = bootstrap(window);
+      // Navegación por secciones: al mostrar «Clima ahora», reencuadrar su mapa
+      window.addEventListener('ecotwin:section-shown', e => {
+        const f = window.EcoTwinForecast;
+        if (e.detail && e.detail.id === 'clima-ahora' && f && f.liveRain && f.liveRain.fitMap) f.liveRain.fitMap();
+      });
+    };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   }
 
