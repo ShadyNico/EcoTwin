@@ -38,20 +38,20 @@
   // Fuentes OFICIALES (verificadas el 10-dic-2026). El módulo solo enlaza: no copia ni
   // reinterpreta sus avisos. Se pueden reemplazar con la opción `officialSources`.
   const DEFAULT_OFFICIAL_SOURCES = [
-    { org: 'SNGR', title: 'Alertas vigentes y monitoreo', description: 'Alertas declaradas por la Secretaría Nacional de Gestión de Riesgos.', url: 'https://alertasecuador.gob.ec/' },
-    { org: 'SNGR', title: 'Monitoreo del fenómeno El Niño', description: 'Tablero oficial de seguimiento de El Niño en Ecuador.', url: 'https://alertasecuador.gob.ec/el_nino/' },
-    { org: 'INAMHI', title: 'Pronósticos y alertas hidrometeorológicas', description: 'Avisos oficiales de lluvias y crecidas.', url: 'https://www.inamhi.gob.ec/dir-de-pronosticos-y-alertas-hm/' },
-    { org: 'INAMHI', title: 'Pronóstico del tiempo oficial', description: 'Pronóstico del Instituto Nacional de Meteorología e Hidrología.', url: 'https://servicios.inamhi.gob.ec/pronostico/' },
-    { org: 'GAD Santo Domingo', title: 'Municipio de Santo Domingo', description: 'Comunicados locales y del COE cantonal.', url: 'https://www.santodomingo.gob.ec/' }
+    { org: 'SNGR', title: 'Alertas vigentes', url: 'https://alertasecuador.gob.ec/' },
+    { org: 'SNGR', title: 'Monitoreo El Niño', url: 'https://alertasecuador.gob.ec/el_nino/' },
+    { org: 'INAMHI', title: 'Alertas de lluvia', url: 'https://www.inamhi.gob.ec/dir-de-pronosticos-y-alertas-hm/' },
+    { org: 'INAMHI', title: 'Pronóstico oficial', url: 'https://servicios.inamhi.gob.ec/pronostico/' },
+    { org: 'GAD Santo Domingo', title: 'Municipio', url: 'https://www.santodomingo.gob.ec/' }
   ];
-  const EMERGENCY = { label: 'Emergencia: llama al 911', detail: 'ECU 911', url: 'tel:911' };
+  const EMERGENCY = { label: 'Emergencias 911', detail: 'ECU 911', url: 'tel:911' };
 
   const LEVELS = ['verde', 'amarillo', 'naranja', 'rojo'];
   const LEVEL_INFO = {
-    verde:    { label: 'Verde',    title: 'Sin lluvia fuerte prevista', advice: 'Sigue atento al pronóstico. No se esperan lluvias fuertes en las próximas 24 h.' },
-    amarillo: { label: 'Amarillo', title: 'Atención',                  advice: 'Lluvia moderada prevista: limpia sumideros y canaletas y revisa el pronóstico con frecuencia.' },
-    naranja:  { label: 'Naranja',  title: 'Prepárate',                 advice: 'Lluvia fuerte posible: prepara la mochila de emergencia, ubica tu ruta hacia terreno alto y revisa los avisos oficiales.' },
-    rojo:     { label: 'Rojo',     title: 'Lluvia muy fuerte prevista', advice: 'Lluvia muy intensa posible: evita calles con agua y revisa ya los avisos oficiales; sigue solo las indicaciones de la SNGR y el municipio.' }
+    verde:    { label: 'Verde',    title: 'Sin lluvia fuerte', advice: 'Sigue atento al pronóstico.' },
+    amarillo: { label: 'Amarillo', title: 'Atención',                  advice: 'Limpia sumideros y canaletas.' },
+    naranja:  { label: 'Naranja',  title: 'Prepárate',                 advice: 'Prepara tu mochila y tu ruta.' },
+    rojo:     { label: 'Rojo',     title: 'Lluvia muy fuerte', advice: 'Evita calles con agua. Sigue a la SNGR.' }
   };
 
   const DEFAULTS = {
@@ -167,16 +167,35 @@
     if (!r || r.status !== 'ready') return '';
     const f = typeof fmt === 'function' ? fmt : (ms => new Date(ms).toISOString().slice(11, 16));
     const total = round1(r.accumulated24h);
-    if (!r.period) {
-      return total > 0
-        ? `No se espera lluvia importante: apenas ${total} mm en las próximas 24 h.`
-        : 'No se espera lluvia en las próximas 24 h.';
-    }
+    // Frase corta: qué lluvia y cuándo (el total ya se ve en las cifras de abajo)
+    if (!r.period) return total > 0 ? `Sin lluvia importante (${total} mm).` : 'Sin lluvia prevista.';
     const word = PEAK_WORD[r.byPeak] || 'débil';
-    const when = r.periodStatus === 'ongoing'
-      ? `ahora mismo, hasta las ${f(r.period.end)}`
-      : `entre las ${f(r.period.start)} y las ${f(r.period.end)} (en ${formatCountdown(r.countdownMs)})`;
-    return `Lluvia ${word} ${when}. En total, ${total} mm en las próximas 24 h.`;
+    return r.periodStatus === 'ongoing'
+      ? `Lluvia ${word} ahora, hasta las ${f(r.period.end)}.`
+      : `Lluvia ${word} a las ${f(r.period.start)} (en ${formatCountdown(r.countdownMs)}).`;
+  }
+
+  const AMOUNT_WORD = { verde: 'poca lluvia', amarillo: 'lluvia moderada', naranja: 'mucha lluvia', rojo: 'muchísima lluvia' };
+  const COLOR_WORD = { verde: 'verde', amarillo: 'amarillo', naranja: 'naranja', rojo: 'rojo' };
+
+  /**
+   * «¿Por qué este color?» en palabras de todos los días (sin «umbral» ni «≥»).
+   * Usa los mismos datos de evaluate(); `fmt(ms)` da la hora, p. ej. "18:00".
+   */
+  function plainReasons(r, fmt) {
+    if (!r || r.status !== 'ready') return [];
+    const f = typeof fmt === 'function' ? fmt : (ms => new Date(ms).toISOString().slice(11, 16));
+    const acc = round1(r.accumulated24h), peak = r.peakHour ? round1(r.peakHour.mm) : 0;
+    const a = r.thresholds.accumulated24h, p = r.thresholds.peakHourly;
+    const out = [`En las próximas 24 horas caerían unos ${acc} mm: ${AMOUNT_WORD[r.byAccumulated]}.`];
+    out.push(peak > 0
+      ? `La hora con más lluvia (${f(r.peakHour.t)}) traería ${peak} mm: lluvia ${PEAK_WORD[r.byPeak]}.`
+      : 'No se espera ninguna hora con lluvia.');
+    out.push(r.level === 'verde'
+      ? 'Por eso el semáforo está en verde: no se espera lluvia fuerte.'
+      : `Por eso el semáforo está en ${COLOR_WORD[r.level]}.`);
+    out.push(`El amarillo empieza con ${a.amarillo} mm en un día o ${p.amarillo} mm en una sola hora.`);
+    return out;
   }
 
   function formatCountdown(ms) {
@@ -493,10 +512,10 @@
       root.innerHTML = `
         <header class="ecew-head">
           <div>
-            <p class="ecew-kicker">ALERTA TEMPRANA · LLUVIA PRONOSTICADA</p>
-            <h2 class="ecew-title">Semáforo de lluvia</h2>
+            <p class="ecew-kicker">ALERTA TEMPRANA</p>
+            <h2 class="ecew-title">Semáforo</h2>
           </div>
-          <span class="ecew-badge" title="Umbrales de demostración">Estimación educativa · no oficial</span>
+          <span class="ecew-badge" title="Umbrales de demostración">No oficial</span>
         </header>
         <div class="ecew-sector">
           <span class="ecew-sector-name" data-ref="sectorName">Sin sector seleccionado</span>
@@ -508,7 +527,7 @@
             <i data-l="verde"></i><i data-l="amarillo"></i><i data-l="naranja"></i><i data-l="rojo"></i>
           </div>
           <div class="ecew-level">
-            <span class="ecew-level-kicker">Próximas 24 h en este sector</span>
+            <span class="ecew-level-kicker">Próximas 24 h</span>
             <strong class="ecew-level-name" data-ref="levelName" aria-live="polite"></strong>
             <p class="ecew-headline" data-ref="headline"></p>
           </div>
@@ -521,43 +540,53 @@
         </ol>
         <div class="ecew-todo" data-ref="todo" hidden><b>¿Qué hago?</b><span data-ref="advice"></span></div>
         <div class="ecew-metrics" data-ref="metrics" hidden>
-          <div class="ecew-metric"><span>🌧️ Lluvia total (24 h)</span><b data-ref="acc24"></b></div>
-          <div class="ecew-metric"><span data-ref="accLabel">Lluvia total</span><b data-ref="acc"></b></div>
-          <div class="ecew-metric"><span>⏰ Lo más fuerte</span><b data-ref="period"></b><small data-ref="periodMm"></small></div>
-          <div class="ecew-metric ecew-metric--count"><span data-ref="countLabel">⏳ Empieza en</span><b data-ref="countdown"></b></div>
+          <div class="ecew-metric"><span>Total 24 h</span><b data-ref="acc24"></b></div>
+          <div class="ecew-metric"><span data-ref="accLabel">Total</span><b data-ref="acc"></b></div>
+          <div class="ecew-metric"><span>Más fuerte</span><b data-ref="period"></b><small data-ref="periodMm"></small></div>
+          <div class="ecew-metric ecew-metric--count"><span data-ref="countLabel">Empieza en</span><b data-ref="countdown"></b></div>
         </div>
         <section class="ecew-official" data-ref="official" aria-label="Avisos oficiales vigentes">
           <div class="ecew-official-head">
-            <span class="ecew-official-icon" aria-hidden="true">🏛️</span>
             <div>
-              <h3 class="ecew-official-title">Avisos oficiales vigentes</h3>
-              <p class="ecew-official-text" data-ref="officialText">Para decidir si evacuar o tomar medidas, guíate siempre por las autoridades. Este semáforo solo te ayuda a entender la lluvia.</p>
+              <h3 class="ecew-official-title">Avisos oficiales</h3>
+              <p class="ecew-official-text" data-ref="officialText">Decide siempre con las autoridades.</p>
             </div>
           </div>
-          <ul class="ecew-official-list" data-ref="officialList"></ul>
-          <a class="ecew-911" data-ref="emergency" href="${EMERGENCY.url}"><b>📞 ${EMERGENCY.label}</b><span>${EMERGENCY.detail}</span></a>
+          <a class="ecew-911" data-ref="emergency" href="${EMERGENCY.url}"><b>${EMERGENCY.label}</b><span>${EMERGENCY.detail}</span></a>
+          <details class="ecew-official-more">
+            <summary>Ver avisos oficiales</summary>
+            <ul class="ecew-official-list" data-ref="officialList"></ul>
+          </details>
         </section>
+        <details class="ecew-more" data-ref="more" hidden>
+        <summary>Más detalles</summary>
         <div class="ecew-horizon" data-ref="horizonWrap" hidden>
-          <span>Ver pronóstico:</span>
+          <span>Ver:</span>
           <div class="ecew-seg" role="group" aria-label="Horizonte del pronóstico">
-            <button type="button" data-h="24">24 h</button><button type="button" data-h="48">48 h</button><button type="button" data-h="72">72 h</button>
+            <button type="button" data-h="24">1 día</button><button type="button" data-h="48">2 días</button><button type="button" data-h="72">3 días</button>
           </div>
         </div>
         <figure class="ecew-chartbox" data-ref="chartBox" hidden>
-          <figcaption>Lluvia hora por hora <small>(mm por hora; pasa el cursor sobre una barra)</small></figcaption>
+          <figcaption>¿A qué hora lloverá más? <small>Barra más alta = más lluvia</small></figcaption>
           <div class="ecew-chart" data-ref="chart" aria-hidden="true"></div>
           <div class="ecew-axis" data-ref="axis" aria-hidden="true"></div>
         </figure>
         <ul class="ecew-days" data-ref="days" hidden></ul>
         <ul class="ecew-warnings" data-ref="warnings" hidden></ul>
-        <details class="ecew-details" data-ref="details" hidden>
-          <summary>¿Por qué este color? · Ver valores usados</summary>
+        <div class="ecew-details" data-ref="details" hidden>
+          <h4 class="ecew-details-title">¿Por qué este color?</h4>
           <ul class="ecew-reasons" data-ref="reasons"></ul>
-          <table class="ecew-thresholds" data-ref="thTable"></table>
-          <p class="ecew-source" data-ref="source"></p>
-          <div class="ecew-table-wrap"><table class="ecew-hours" data-ref="hoursTable"></table></div>
+          <p class="ecew-mm-note">1 mm de lluvia = 1 litro de agua por cada metro cuadrado.</p>
+          <details class="ecew-tech">
+            <summary>Datos técnicos</summary>
+            <ul class="ecew-reasons ecew-tech-reasons" data-ref="techReasons"></ul>
+            <table class="ecew-thresholds" data-ref="thTable"></table>
+            <p class="ecew-source" data-ref="source"></p>
+            <div class="ecew-table-wrap"><table class="ecew-hours" data-ref="hoursTable"></table></div>
+          </details>
+        </div>
         </details>
-        <p class="ecew-disclaimer"><b>No es una alerta oficial.</b> El color resume la <b>lluvia pronosticada (mm)</b> con umbrales de demostración. Open-Meteo pronostica precipitación; <b>no predice profundidad de agua ni inundaciones</b>. Las alertas oficiales las emiten la SNGR y el INAMHI: revisa sus enlaces en «Avisos oficiales vigentes».</p>`;
+        <p class="ecew-disclaimer"><b>No es una alerta oficial.</b> Muestra lluvia pronosticada (mm), no inundación.</p>`;
       host.appendChild(root);
       const refs = { root };
       root.querySelectorAll('[data-ref]').forEach(n => { refs[n.getAttribute('data-ref')] = n; });
@@ -592,10 +621,10 @@
       ui.root.dataset.level = state.status === 'ready' ? r.level : '';
       const urgent = state.status === 'ready' && (r.level === 'naranja' || r.level === 'rojo');
       ui.officialText.textContent = urgent
-        ? 'Con lluvia fuerte prevista, revisa ahora si hay una alerta oficial para tu zona y sigue solo las indicaciones de las autoridades.'
+        ? 'Revisa si hay una alerta oficial.'
         : state.status === 'error' || state.status === 'nodata'
-          ? 'No pudimos calcular el semáforo, pero los avisos oficiales siguen disponibles aquí.'
-          : 'Para decidir si evacuar o tomar medidas, guíate siempre por las autoridades. Este semáforo solo te ayuda a entender la lluvia.';
+          ? 'Los avisos oficiales siguen aquí.'
+          : 'Decide siempre con las autoridades.';
 
       ui.sectorName.textContent = s ? (s.name || 'Sector seleccionado') : 'Sin sector seleccionado';
       ui.sectorMeta.textContent = s
@@ -624,7 +653,7 @@
       ui.msg.hidden = !msg;
 
       const ready = state.status === 'ready';
-      ['main', 'scale', 'todo', 'metrics', 'horizonWrap', 'chartBox', 'details'].forEach(k => { ui[k].hidden = !ready; });
+      ['main', 'scale', 'todo', 'metrics', 'more', 'horizonWrap', 'chartBox', 'details'].forEach(k => { ui[k].hidden = !ready; });
       if (!ready) { ui.days.hidden = true; ui.warnings.hidden = true; return; }
 
       // Semáforo + frase simple + escala de colores + qué hacer
@@ -642,18 +671,18 @@
 
       // Métricas
       ui.acc24.textContent = round1(r.accumulated24h) + ' mm';
-      ui.accLabel.textContent = '🌧️ Lluvia total (' + r.horizonHours + ' h)';
+      ui.accLabel.textContent = 'Total ' + r.horizonHours + ' h';
       ui.acc.textContent = round1(r.accumulated) + ' mm';
       ui.acc.parentNode.hidden = r.horizonHours === 24; // sería igual al acumulado de 24 h
       if (r.period) {
         ui.period.textContent = hourText(r.period.start) + ' a ' + fmtTime(r.period.end, false);
         ui.periodMm.textContent = round1(r.period.mm) + ' mm en ' + Math.round((r.period.end - r.period.start) / HOUR) + ' h';
-        ui.countLabel.textContent = r.periodStatus === 'ongoing' ? '⏳ Estado' : '⏳ Empieza en';
+        ui.countLabel.textContent = r.periodStatus === 'ongoing' ? 'Estado' : 'Empieza en';
         ui.countdown.textContent = r.periodStatus === 'ongoing' ? 'Lloviendo ahora' : formatCountdown(r.countdownMs);
       } else {
         ui.period.textContent = 'Sin lluvia relevante';
         ui.periodMm.textContent = 'Menos de ' + o.minRainMm + ' mm por periodo';
-        ui.countLabel.textContent = '⏳ Empieza en';
+        ui.countLabel.textContent = 'Empieza en';
         ui.countdown.textContent = '—';
       }
 
@@ -678,7 +707,8 @@
       // Línea de referencia: desde aquí una hora ya cuenta como «atención» (amarillo)
       const ref = el('span', 'ecew-refline');
       ref.style.bottom = Math.min(100, (r.thresholds.peakHourly.amarillo / top) * 100) + '%';
-      ref.appendChild(el('small', null, 'atención ≥ ' + r.thresholds.peakHourly.amarillo + ' mm/h'));
+      ref.appendChild(el('small', null, 'desde aquí: atención'));
+      ref.title = 'Desde ' + r.thresholds.peakHourly.amarillo + ' mm en una hora';
       ui.chart.appendChild(ref);
       // Eje de horas: «Ahora» y una etiqueta cada 3 h (cada 6 h en 48/72 h)
       ui.axis.replaceChildren();
@@ -690,7 +720,7 @@
       ui.days.hidden = r.days.length < 2;
       r.days.forEach(d => {
         const li = el('li', 'ecew-day' + (d.level ? ' ecew-day--' + d.level : ' ecew-day--none'));
-        li.appendChild(el('b', null, d.index === 0 ? 'Próximas 24 h' : 'De ' + d.index * 24 + ' a ' + (d.index + 1) * 24 + ' h'));
+        li.appendChild(el('b', null, ['Día 1 (próximas 24 h)', 'Día 2', 'Día 3'][d.index] || 'Día ' + (d.index + 1)));
         li.appendChild(el('span', null, d.level ? LEVEL_INFO[d.level].label + ' · ' + round1(d.accumulated) + ' mm' : 'Sin datos'));
         ui.days.appendChild(li);
       });
@@ -702,7 +732,9 @@
 
       // Explicación y valores usados
       ui.reasons.replaceChildren();
-      r.reasons.forEach(t => ui.reasons.appendChild(el('li', null, t)));
+      plainReasons(r, hourText).forEach(t => ui.reasons.appendChild(el('li', null, t)));
+      ui.techReasons.replaceChildren();
+      r.reasons.forEach(t => ui.techReasons.appendChild(el('li', null, t)));
       const th = r.thresholds;
       ui.thTable.innerHTML = '<caption>Umbrales de demostración (se compara con ≥)</caption>' +
         '<thead><tr><th>Criterio</th><th>Amarillo</th><th>Naranja</th><th>Rojo</th></tr></thead>';
@@ -753,7 +785,7 @@
     create,
     mount: (container, options) => create(Object.assign({}, options, { container })),
     // Utilidades puras
-    evaluate, classify, resolveThresholds, normalizeSeries, parseTime, formatCountdown, buildHeadline,
+    evaluate, classify, resolveThresholds, normalizeSeries, parseTime, formatCountdown, buildHeadline, plainReasons,
     buildForecastUrl, fetchForecast, sectorKey
   };
 });

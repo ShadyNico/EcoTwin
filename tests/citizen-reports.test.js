@@ -59,3 +59,32 @@ test('reportes: una alcantarilla reduce drenaje de forma localizada y acotada', 
   assert.equal(reportsApi.drainageMultiplierAt([flood, slide], 0, 0, 150), 1);
   assert.ok(reportsApi.drainageMultiplierAt([drain, drain, drain, drain], 0, 0, 150) <= 1.8);
 });
+
+// ---------------------------------------------------------------------------
+// «Usar mi ubicación»
+// ---------------------------------------------------------------------------
+const GEO = {
+  inZone: (lat, lng) => lat >= -0.267304 && lat <= -0.240164 && lng >= -79.189754 && lng <= -79.162814,
+  toScene: (lat, lng) => ({ x: (lng + 79.176284) * 111320 * Math.cos(-0.253734 * Math.PI / 180), z: -(lat + 0.253734) * 111320 })
+};
+const fakeGeolocation = result => ({ getCurrentPosition: (ok, fail) => (result.error ? fail(result.error) : ok({ coords: result })) });
+
+test('usar mi ubicación: deja el punto listo para guardar el reporte', async () => {
+  const located = [];
+  const reports = reportsApi.create({ storage: memoryStorage(), geo: GEO, geolocation: fakeGeolocation({ latitude: -0.2537, longitude: -79.1763, accuracy: 12 }), onLocated: p => located.push(p) });
+  assert.equal(await reports.useMyLocation(), true);
+  assert.equal(located.length, 1);
+  assert.ok(Math.abs(located[0].x) < 5 && Math.abs(located[0].z) < 5, 'centro de Santo Domingo ≈ (0, 0) en el 3D');
+  const saved = reports.add({ type: 'flood', description: 'Con mi ubicación' });
+  assert.equal(saved.location.lat, -0.2537);
+});
+
+test('usar mi ubicación: fuera de la zona del mapa 3D o sin permiso no marca el punto', async () => {
+  const far = reportsApi.create({ storage: memoryStorage(), geo: GEO, geolocation: fakeGeolocation({ latitude: -0.18, longitude: -78.47, accuracy: 10 }) }); // Quito
+  assert.equal(await far.useMyLocation(), false);
+  assert.throws(() => far.add({ type: 'flood' }), /Marca primero la ubicación/);
+  const denied = reportsApi.create({ storage: memoryStorage(), geo: GEO, geolocation: fakeGeolocation({ error: { code: 1 } }) });
+  assert.equal(await denied.useMyLocation(), false);
+  const none = reportsApi.create({ storage: memoryStorage(), geolocation: null });
+  assert.equal(await none.useMyLocation(), false, 'sin geolocalización disponible');
+});

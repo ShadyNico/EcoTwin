@@ -268,12 +268,12 @@ test('frase simple: traduce el resultado sin cambiar la lógica', () => {
   const fmt = ms => new Date(ms - 5 * HOUR).toISOString().slice(11, 16); // hora de Ecuador
   const v = zeros(24); v[3] = 2; v[4] = 6; v[5] = 1;
   const r = evalAt(v);
-  assert.equal(EW.buildHeadline(r, fmt), 'Lluvia moderada entre las 13:00 y las 16:00 (en 3 h). En total, 9 mm en las próximas 24 h.');
+  assert.equal(EW.buildHeadline(r, fmt), 'Lluvia moderada a las 13:00 (en 3 h).');
   const now = zeros(24); now[0] = 12;
-  assert.match(EW.buildHeadline(evalAt(now, { now: NOW + 10 * 60 * 1000 }), fmt), /^Lluvia fuerte ahora mismo, hasta las 13:00/);
-  assert.equal(EW.buildHeadline(evalAt(zeros(24)), fmt), 'No se espera lluvia en las próximas 24 h.');
+  assert.match(EW.buildHeadline(evalAt(now, { now: NOW + 10 * 60 * 1000 }), fmt), /^Lluvia fuerte ahora, hasta las 13:00\.$/);
+  assert.equal(EW.buildHeadline(evalAt(zeros(24)), fmt), 'Sin lluvia prevista.');
   const drizzle = zeros(24); drizzle[2] = 0.1;
-  assert.match(EW.buildHeadline(evalAt(drizzle), fmt), /apenas 0.1 mm/);
+  assert.match(EW.buildHeadline(evalAt(drizzle), fmt), /^Sin lluvia importante \(0\.1 mm\)\.$/);
   assert.equal(EW.buildHeadline({ status: 'nodata' }), '');
 });
 
@@ -282,4 +282,22 @@ test('API exportable sin depender de variables globales', () => {
   assert.equal(typeof EW.mount, 'function');
   assert.equal(typeof globalThis.EcoTwinEarlyWarning, 'undefined');
   assert.deepEqual(EW.LEVELS, ['verde', 'amarillo', 'naranja', 'rojo']);
+});
+
+test('«¿Por qué este color?» en palabras simples (sin «umbral» ni «≥»)', () => {
+  const fmt = ms => new Date(ms - 5 * HOUR).toISOString().slice(11, 16); // hora de Ecuador
+  const calm = zeros(24); calm[8] = 2.3; calm[9] = 2; calm[10] = 1.5;
+  const r = evalAt(calm);
+  const text = EW.plainReasons(r, fmt);
+  assert.equal(text[0], 'En las próximas 24 horas caerían unos 5.8 mm: poca lluvia.');
+  assert.equal(text[1], 'La hora con más lluvia (18:00) traería 2.3 mm: lluvia débil.');
+  assert.equal(text[2], 'Por eso el semáforo está en verde: no se espera lluvia fuerte.');
+  assert.equal(text[3], 'El amarillo empieza con 20 mm en un día o 5 mm en una sola hora.');
+  const storm = zeros(24); storm[2] = 25;
+  const red = EW.plainReasons(evalAt(storm), fmt);
+  assert.match(red[1], /lluvia muy fuerte/);
+  assert.equal(red[2], 'Por eso el semáforo está en rojo.');
+  assert.equal(EW.plainReasons(evalAt(zeros(24)), fmt)[1], 'No se espera ninguna hora con lluvia.');
+  [...text, ...red].forEach(t => assert.doesNotMatch(t, /umbral|≥|criterio/i));
+  assert.deepEqual(EW.plainReasons({ status: 'nodata' }), []);
 });

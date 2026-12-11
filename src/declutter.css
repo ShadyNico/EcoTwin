@@ -1,0 +1,32 @@
+/* EcoTwin · Menos ruido
+   Oculta lo decorativo y lo duplicado. NO borra nada del HTML: app.js sigue encontrando
+   todos sus elementos (por id), solo dejan de verse. */
+
+/* ---------- Decorativo (no hace nada en la demo) ---------- */
+.topbar,                                   /* «Proyectos / Santo Domingo · Guardado · campana · BR» */
+.page-heading .eyebrow,                    /* «DEMO INTERACTIVA / RIESGO POR LLUVIA» */
+.page-heading .edit-icon,                  /* «↗» junto al título */
+.sidebar .side-label:not(.sec-side-title), /* «ESPACIO DE TRABAJO» */
+.sidebar .workspace,                       /* selector de proyecto (único) */
+.sidebar .model-status,                    /* «Modelo activo · hace 2 min» */
+.sidebar .profile { display: none !important; }
+.page-heading { padding-top: 22px !important; }
+
+/* ---------- Duplicado ---------- */
+#reportIssue,                              /* «Reportar» ya está en la sección Actuar */
+.response-panel > .bottom-heading,         /* doble título sobre el centro de alertas */
+.ecrc-disclaimer,                          /* el aviso «no oficial» ya está en la etiqueta */
+.ecrc-hint,                                /* explicación repetida */
+.ecew-scale,                               /* el semáforo ya muestra el color */
+.eclr-legend { display: none !important; } /* la lista ya dice «Fuerte», «Ligera»… */
+.response-panel { padding: 0 !important; border: 0 !important; background: transparent !important; }
+
+/* ---------- Secundario (técnico) ---------- */
+#housesLayer,                              /* «Casas extra»: detalle técnico del modelo */
+.map-footer,                               /* «3 × 3 km · volúmenes · TerraPrinter» */
+.map-subtitle { display: none !important; }
+
+/* Opciones movidas a «Opciones avanzadas» */
+.dc-group { display: grid; gap: 8px; padding: 4px 0 12px; margin-bottom: 8px; border-bottom: 1px solid var(--line, #d8e1e5); }
+.dc-group-title { margin: 0; font: 600 10px var(--mono, ui-monospace, monospace); letter-spacing: .6px; color: var(--muted, #596e78); }
+.dc-group .nino-preset { margin: 0 !important; }

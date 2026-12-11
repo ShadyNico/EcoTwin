@@ -1,0 +1,64 @@
+/* EcoTwin · Ajustes para celular y pantallas táctiles
+   Se carga al final. Corrige lo que en pantallas pequeñas quedaba apretado,
+   ilegible o difícil de tocar, sin modificar styles.css ni los módulos. */
+
+/* ---------- Pantallas táctiles (celular / tablet) ---------- */
+@media (pointer: coarse) {
+  /* Botones y enlaces con área cómoda para el dedo (mín. 40 px de alto) */
+  .tool-button, .text-button, .street-view-button, .share-button, .simulate-button,
+  .page-index a, .ecew-seg button, .ecew-btn, .eclr-refresh, .eclr3d-btn, .gmc-toggle {
+    min-height: 40px;
+  }
+  /* 16 px evita que el celular haga zoom automático al escribir en un campo */
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ---------- Teléfonos (hasta 640 px) ---------- */
+@media (max-width: 640px) {
+  /* El índice de secciones reemplaza a la barra lateral: se gana todo el ancho */
+  .app-shell { display: block; }
+  .sidebar { display: none; }
+  .main-content { padding: 0 12px 24px !important; }
+  .topbar { height: auto; min-height: 48px; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+
+  .page-heading { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .page-heading .share-button { align-self: stretch; text-align: center; }
+
+  /* «Empieza aquí»: pasos uno debajo de otro */
+  .quickstart-flow { grid-template-columns: 1fr !important; gap: 8px !important; }
+  .quickstart-flow > i { display: none; }
+
+  /* Mapa 3D: alto moderado para poder desplazar la página tocando fuera del mapa */
+  .map-stage { height: min(60vh, 400px) !important; }
+  /* Las instrucciones de ratón/teclado no aplican al tacto; se deja solo «Vista a nivel de calle» */
+  .map-help > span { display: none !important; }
+  .map-help { gap: 0 !important; padding: 3px !important; }
+  /* Aviso de lluvia real: ancho completo y encima de la leyenda */
+  .eclr3d { left: 8px; right: 8px; bottom: 74px; transform: none; width: auto; max-width: none; white-space: normal; }
+  .map-footer { height: auto !important; flex-wrap: wrap; gap: 8px 14px !important; padding: 10px 12px !important; }
+  .map-footer-right { width: 100%; }
+  .map-tools { flex-wrap: wrap; }
+
+  /* Texto legible: nada por debajo de 11 px */
+  .tool-button, .text-button, .street-view-button, .map-chip, .map-depth-chip, .map-caption,
+  .map-legend, .legend-values small, .section-kicker, .map-stat small, .map-footer-right,
+  .field-label, .range-labels, .sim-time, .area-instruction, .page-footer {
+    font-size: 11px !important;
+  }
+
+  /* Bloques de la página un poco más compactos */
+  .page-group { scroll-margin-top: 58px; }
+  .page-group-head { padding-bottom: 10px; }
+
+  .page-footer { flex-direction: column; gap: 4px; }
+  .page-footer span:last-child { max-width: none !important; text-align: left !important; }
+}
+
+/* ---------- Teléfonos pequeños (hasta 380 px) ---------- */
+@media (max-width: 380px) {
+  .main-content { padding: 0 8px 20px !important; }
+  .page-group-icon { display: none; }
+  .map-stage { height: min(55vh, 340px) !important; }
+}

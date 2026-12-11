@@ -86,3 +86,26 @@ test('localidades por defecto: cantón Santo Domingo con coordenadas válidas', 
     assert.ok(l.lng > -79.5 && l.lng < -78.9, l.name);
   });
 });
+
+test('«Ver todos» no estira el mapa: mapa con alto fijo y lista con desplazamiento interno', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'live-rain.css'), 'utf8');
+  assert.match(css, /\.eclr-map \{ height: 300px/, 'mapa con alto fijo');
+  assert.match(css, /\.eclr-list \{[^}]*max-height: 300px;[^}]*overflow: auto/, 'la lista se desplaza por dentro');
+  assert.doesNotMatch(css, /\.eclr-list \{ max-height: none/, 'sin alto ilimitado');
+  assert.match(css, /\.eclr-body \{[^}]*align-items: start/, 'el mapa no se estira con la lista');
+});
+
+test('elegir un lugar de la lista: se selecciona, y al tocarlo otra vez se vuelve a ver todo', async () => {
+  const lr = LR.create({ locations: LOCS, fetchImpl: async () => ({ ok: true, json: async () => [cur(1, 61), cur(0), cur(0)] }) });
+  await lr.load();
+  assert.equal(lr.getSelected(), null);
+  assert.equal(lr.select('b'), true);
+  assert.equal(lr.getSelected(), 'b');
+  assert.equal(lr.select('c'), true, 'cambiar a otro lugar');
+  assert.equal(lr.getSelected(), 'c');
+  lr.select('c');
+  assert.equal(lr.getSelected(), null, 'tocar el mismo lugar otra vez vuelve a todo el cantón');
+  lr.select('a'); lr.clearSelection();
+  assert.equal(lr.getSelected(), null, '«Ver todo»');
+  assert.equal(lr.select('no-existe'), false);
+});

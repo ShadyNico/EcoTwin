@@ -184,15 +184,15 @@
       chip.hidden = false;
       const raining = r.mmh >= 0.1;
       chip.dataset.state = raining ? (s.suspended ? 'suspended' : 'rain') : 'dry';
-      chip.querySelector('.eclr3d-icon').textContent = raining ? '🌧️' : '☁️';
+      chip.querySelector('.eclr3d-icon').textContent = '';
       const when = r.time ? ' · dato real de las ' + fmtTime(r.time) : '';
       const place = r.place || 'Santo Domingo';
       const hour = r.time ? ' · ' + fmtTime(r.time) : '';
       const strength = (r.label || 'lluvia').split(' · ')[0].replace(/^Lluvia /, '');
       const text = chip.querySelector('.eclr3d-text');
       text.textContent = raining
-        ? (s.suspended ? 'Simulación en curso · lluvia real en pausa' : `Lluvia real ahora: ${strength} ~${Math.round(r.mmh * 10) / 10} mm/h${hour}`)
-        : `Sin lluvia ahora en ${place}${hour}`;
+        ? (s.suspended ? 'Lluvia real en pausa' : `Lluvia real · ${strength} · ${Math.round(r.mmh * 10) / 10} mm/h`)
+        : 'Sin lluvia real';
       // Detalle completo al pasar el cursor / para lectores de pantalla
       chip.title = raining
         ? `Está lloviendo ahora en ${place}: ${r.label || 'lluvia'} (~${Math.round(r.mmh * 10) / 10} mm/h)${when}. Dato de Open-Meteo, no simulado.`
@@ -200,7 +200,7 @@
       chip.setAttribute('aria-label', chip.title);
       const btn = chip.querySelector('button');
       btn.hidden = !raining || s.suspended;
-      btn.textContent = s.enabled ? 'Ocultar lluvia' : 'Mostrar lluvia';
+      btn.textContent = s.enabled ? 'Ocultar' : 'Mostrar';
       btn.setAttribute('aria-pressed', String(!s.enabled));
     }
 
