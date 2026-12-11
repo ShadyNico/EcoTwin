@@ -54,7 +54,7 @@
       clearInterval: h => clearInterval(h)
     };
     const log = d.log === undefined ? (typeof console !== 'undefined' ? console.warn.bind(console) : null) : d.log;
-    const out = { liveRain: null, earlyWarning: null, rain3d: null, scheduler: null };
+    const out = { liveRain: null, earlyWarning: null, rain3d: null, scheduler: null, limits: null };
     const handles = [];
     let lastRain = null, lastSectorKey = null;
 
@@ -100,6 +100,14 @@
         if (out.rain3d && lastRain) out.rain3d.setRain(lastRain);
       }
 
+      // Límites de cámara: que la ciudad siempre llene la vista y la rueda no aleje el mapa sin querer
+      if (modules.CameraLimits && !out.limits && Ports.implementsPort(sceneAccess, 'SceneAccess') && Ports.implementsPort(ports.area, 'CityArea')) {
+        out.limits = safe(log, 'límites de cámara', () => modules.CameraLimits.install({
+          camera: sceneAccess.camera, controls: sceneAccess.controls,
+          bounds: () => ports.area.bounds(), element: hosts.overlay || null
+        }));
+      }
+
       const target = typeof ports.render === 'function' ? ports.render() : null;
       if (modules.RenderScheduler && !out.scheduler && Ports.implementsPort(target, 'RenderTarget')) {
         const rainActivity = { isBusy: () => !!(out.rain3d && out.rain3d.isActive()) };
@@ -109,7 +117,7 @@
           composer: target.composer, isBusy: busy.isBusy
         }));
       }
-      const need3D = (modules.LiveRain3D && !out.rain3d) || (modules.RenderScheduler && !out.scheduler);
+      const need3D = (modules.LiveRain3D && !out.rain3d) || (modules.RenderScheduler && !out.scheduler) || (modules.CameraLimits && !out.limits);
       return !need3D;
     }
 
@@ -134,7 +142,8 @@
     return wireForecast({
       modules: {
         LiveRain: win.EcoTwinLiveRain, EarlyWarning: win.EcoTwinEarlyWarning,
-        LiveRain3D: win.EcoTwinLiveRain3D, RenderScheduler: win.EcoTwinRenderScheduler
+        LiveRain3D: win.EcoTwinLiveRain3D, RenderScheduler: win.EcoTwinRenderScheduler,
+        CameraLimits: win.EcoTwinCameraLimits
       },
       hosts: { liveRain: doc.getElementById('liveRain'), earlyWarning: doc.getElementById('earlyWarning'), overlay: A.mapOverlay() },
       ports: {

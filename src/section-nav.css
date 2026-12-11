@@ -3,7 +3,12 @@
 /* La navegación vieja de la barra lateral y el índice de botones se reemplazan por el menú de secciones */
 .has-section-nav .sidebar nav:not(.sec-nav),
 .has-section-nav .sidebar .nav-title,
-.has-section-nav .page-index { display: none !important; }
+.has-section-nav .page-index,
+.has-section-nav .quickstart-flow { display: none !important; } /* la barra de secciones ya guía los pasos */
+
+/* Íconos de línea */
+.sec-nav-icon svg, .sec-pager-icon svg, .page-group-icon svg { width: 100%; height: 100%; display: block; }
+.has-section-nav .page-group-icon { padding: 9px; color: var(--green, #087f75); }
 
 /* Cada sección ocupa la vista sola: menos separación arriba */
 .has-section-nav .page-group { margin-top: 22px !important; }
@@ -17,7 +22,7 @@
   color: #a7b6ad; text-decoration: none; font: 600 12px var(--font, system-ui, sans-serif);
   border: 1px solid transparent; transition: background .15s, color .15s, border-color .15s;
 }
-.sec-nav-icon { font-size: 18px; line-height: 1; width: 22px; text-align: center; }
+.sec-nav-icon { flex: none; width: 20px; height: 20px; }
 .sec-nav-item:hover { background: rgba(255, 255, 255, .06); color: #e4efe8; }
 .sec-nav-item.is-active { background: #153326; color: #9beabb; border-color: #23523a; }
 .sec-nav-item:focus-visible { outline: 2px solid #5ee0a2; outline-offset: 2px; }
@@ -44,7 +49,7 @@
     flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px;
     color: var(--muted, #596e78); font-size: 11px; border-radius: 12px;
   }
-  .sec-bar .sec-nav-icon { font-size: 21px; width: auto; }
+  .sec-bar .sec-nav-icon { width: 22px; height: 22px; }
   .sec-bar .sec-nav-item.is-active { background: var(--green-dark, #dff4ef); color: var(--green, #087f75); border-color: transparent; }
   /* Que la barra no tape el final de la página */
   body.has-section-nav { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
@@ -54,12 +59,52 @@
 /* ---------- Anterior / siguiente al final de cada sección ---------- */
 .sec-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line, #d8e1e5); }
 .sec-pager-link {
-  display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 48%;
-  padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line, #d8e1e5); background: var(--panel, #fff);
-  color: var(--text, #172b35); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 42px;
+  padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line, #d8e1e5); background: var(--panel, #fff);
+  color: var(--text, #172b35); text-decoration: none; font: 600 13px var(--font, system-ui, sans-serif);
 }
-.sec-pager-next { margin-left: auto; text-align: right; border-color: var(--green, #087f75); }
-.sec-pager-link small { color: var(--muted, #596e78); font: 600 11px var(--font, system-ui, sans-serif); }
-.sec-pager-link b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sec-pager-icon { width: 18px; height: 18px; color: var(--green, #087f75); }
+.sec-pager-next { margin-left: auto; background: var(--green, #087f75); border-color: var(--green, #087f75); color: #fff; }
+.sec-pager-next .sec-pager-icon { color: #fff; }
 .sec-pager-link:hover { border-color: var(--green, #087f75); }
 .sec-pager-link:focus-visible { outline: 2px solid var(--green, #087f75); outline-offset: 2px; }
+
+/* ---------- Tarjetas sin elementos montados ---------- */
+/* Los números 1·2·3 de las tarjetas repiten el «PASO» del encabezado de cada sección */
+.has-section-nav .step-number { display: none !important; }
+.has-section-nav .step-heading { gap: 0; }
+/* La barra del mapa crece con su contenido (tenía alto fijo y el subtítulo se salía) */
+.has-section-nav .map-toolbar { height: auto !important; min-height: 55px; align-items: center; gap: 10px; flex-wrap: wrap; }
+.has-section-nav .map-toolbar > div:first-child { min-width: 0; }
+.has-section-nav .map-subtitle { display: block; line-height: 1.35; }
+/* La leyenda «Lugares» y el botón «Control por manos» se tapaban (ambos arriba a la derecha):
+   las leyendas van juntas, abajo a la izquierda */
+.has-section-nav .landmark-legend { top: auto !important; right: auto !important; left: 14px !important; bottom: 92px !important; }
+/* El pie del mapa crece si su texto ocupa más de una línea */
+.has-section-nav .map-footer { height: auto !important; min-height: 55px; flex-wrap: wrap; row-gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+@media (max-width: 640px) {
+  .has-section-nav .landmark-legend { left: 8px !important; bottom: 118px !important; } /* sobre el aviso de lluvia real (bottom 74px) */
+}
+
+/* ---------- Fila superior del mapa: izquierda · centro · derecha, sin solaparse ---------- */
+/* Izquierda: estado. Centro: «Vista a nivel de calle». Derecha: control por manos. */
+.has-section-nav .map-overlay .north { display: none !important; } /* «N» fija: quedaba tapada y no gira con el mapa */
+.has-section-nav .map-help > span { display: none !important; }    /* instrucciones largas: ya están en el subtítulo de la tarjeta */
+.has-section-nav .map-help {
+  top: 13px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+  gap: 0 !important; padding: 3px !important; white-space: nowrap;
+}
+.has-section-nav .map-stage .gmc { top: 13px !important; right: 14px !important; }
+
+@media (max-width: 640px) {
+  /* Celular: el botón de manos solo con su ícono; «Vista a nivel de calle» en una segunda fila */
+  .has-section-nav .map-stage .gmc { top: 10px !important; right: 8px !important; }
+  .has-section-nav .gmc-toggle-label { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .has-section-nav .map-help { top: 50px !important; left: 8px !important; transform: none !important; }
+}
+/* «Máx. local» (aparece al simular) va debajo de «Simulación en vivo», no arriba a la derecha */
+.has-section-nav .map-overlay { right: auto !important; flex-direction: column; align-items: flex-start; gap: 6px; }
+.has-section-nav .map-depth-chip { margin: 0 !important; }
+@media (max-width: 640px) {
+  .has-section-nav .map-help { top: 56px !important; left: auto !important; right: 8px !important; }
+}

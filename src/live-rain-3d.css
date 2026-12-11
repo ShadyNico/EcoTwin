@@ -9,7 +9,8 @@
 .eclr3d[hidden] { display: none; }
 .eclr3d[data-state="dry"] { border-color: #46606b; color: #c5d4da; }
 .eclr3d[data-state="rain"] { border-color: #5fb4e8; box-shadow: 0 0 0 2px #5fb4e833; }
-.eclr3d-icon { font-size: 14px; line-height: 1; }
+.eclr3d-icon { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #9aa9b0; }
+.eclr3d[data-state="rain"] .eclr3d-icon { background: #5fb4e8; box-shadow: 0 0 0 3px #5fb4e833; }
 .eclr3d-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .eclr3d-btn {
   flex: none; padding: 3px 7px; border: 1px solid #5f8aa3; border-radius: 5px;

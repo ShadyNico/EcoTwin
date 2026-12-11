@@ -18,12 +18,19 @@
 })(typeof window !== 'undefined' ? window : null, function () {
   'use strict';
 
-  // Íconos y nombres cortos de cada sección (los títulos largos están en index.html)
+  // Íconos de línea (estilo minimalista, sin emojis) y nombres cortos de cada sección
+  const svg = paths => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+  const ICONS = {
+    rain: svg('<path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/><path d="M8 14v2M8 19v1M12 16v2M12 21v1M16 14v2M16 19v1"/>'),
+    pin: svg('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>'),
+    waves: svg('<path d="M2 7c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"/><path d="M2 12c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"/><path d="M2 17c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"/>'),
+    people: svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>')
+  };
   const META = {
-    'clima-ahora': { icon: '🌦️', short: 'Clima' },
-    'tu-sector': { icon: '📍', short: 'Sector' },
-    'simulacion': { icon: '🌊', short: 'Simular' },
-    'respuesta': { icon: '🤝', short: 'Actuar' }
+    'clima-ahora': { icon: ICONS.rain, short: 'Clima' },
+    'tu-sector': { icon: ICONS.pin, short: 'Sector' },
+    'simulacion': { icon: ICONS.waves, short: 'Simular' },
+    'respuesta': { icon: ICONS.people, short: 'Actuar' }
   };
 
   /**
@@ -59,6 +66,8 @@
     const reduceMotion = () => !!(win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     doc.body.classList.add('has-section-nav');
+    // El ícono de línea también encabeza cada sección
+    groups.forEach(g => { const slot = g.querySelector('.page-group-icon'); if (slot) slot.innerHTML = metaOf(g.id).icon; });
 
     // ---------- Menú lateral (escritorio) y barra inferior (celular) ----------
     function buildNav(cls, label) {
@@ -70,7 +79,7 @@
         a.className = 'sec-nav-item'; a.href = '#' + g.id; a.dataset.section = g.id;
         a.title = titleOf(g); a.setAttribute('aria-controls', g.id);
         a.innerHTML = `<span class="sec-nav-icon" aria-hidden="true">${m.icon}</span><span class="sec-nav-label"></span>`;
-        a.querySelector('.sec-nav-label').textContent = cls === 'sec-bar' ? m.short : titleOf(g);
+        a.querySelector('.sec-nav-label').textContent = m.short;
         nav.append(a);
       });
       return nav;
@@ -92,10 +101,10 @@
       const pager = doc.createElement('div'); pager.className = 'sec-pager';
       const link = (to, dir) => {
         const a = doc.createElement('a'); a.className = 'sec-pager-link sec-pager-' + dir; a.href = '#' + to;
-        const m = metaOf(to), t = titleOf(groups[ids.indexOf(to)]);
-        const small = doc.createElement('small'); small.textContent = dir === 'prev' ? '← Anterior' : 'Siguiente →';
-        const b = doc.createElement('b'); b.textContent = `${m.icon} ${t}`;
-        a.append(small, b);
+        const m = metaOf(to);
+        a.innerHTML = `<span class="sec-pager-icon">${m.icon}</span><span></span>`;
+        a.lastChild.textContent = dir === 'prev' ? '← ' + m.short : m.short + ' →';
+        a.setAttribute('aria-label', (dir === 'prev' ? 'Anterior: ' : 'Siguiente: ') + titleOf(groups[ids.indexOf(to)]));
         return a;
       };
       if (prev) pager.append(link(prev, 'prev')); else pager.append(doc.createElement('span'));

@@ -27,18 +27,18 @@
 
   const TEXTS = {
     shared: {
-      callout: '🌐 Marca el punto en el mapa superior. Los reportes son públicos: las demás personas que abran la página los verán. No subas fotos con personas ni datos personales.',
-      saved: 'Reporte publicado. Las demás personas lo verán en unos segundos. Recuerda: es una observación no verificada.',
-      photoHint: 'JPG, PNG o WebP · máx. 5 MB. Se reduce y se publica junto al reporte.'
+      callout: 'Marca el punto en el mapa. Los reportes son públicos; no subas fotos de personas.',
+      saved: 'Publicado. Todos lo verán en segundos.',
+      photoHint: 'JPG, PNG o WebP · máx. 5 MB.'
     },
     local: {
-      callout: '📍 Marca el punto en el mapa superior. Modo local: el servidor de reportes no está disponible, así que se guardan solo en este navegador.',
-      saved: 'Reporte guardado en este navegador. Recuerda: es una observación no verificada.',
-      photoHint: 'JPG, PNG o WebP · máx. 5 MB. Se reduce y se queda en este dispositivo.'
+      callout: 'Marca el punto en el mapa. Modo local: solo en este navegador.',
+      saved: 'Guardado en este navegador.',
+      photoHint: 'JPG, PNG o WebP · máx. 5 MB.'
     },
     connecting: {
-      callout: '⏳ Conectando con los reportes compartidos…',
-      saved: 'Reporte guardado. Recuerda: es una observación no verificada.',
+      callout: 'Conectando…',
+      saved: 'Guardado.',
       photoHint: 'JPG, PNG o WebP · máx. 5 MB.'
     }
   };

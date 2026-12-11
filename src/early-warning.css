@@ -140,7 +140,7 @@
 .ecew-official-icon { font-size: 20px; line-height: 1.2; }
 .ecew-official-title { margin: 0; font-size: 14px; font-weight: 800; color: #12405f; }
 .ecew-official-text { margin: 2px 0 0; color: var(--ecew-ink); font-size: 12px; }
-.ecew-official-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ecew-official-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .ecew-official-link {
   display: flex; flex-direction: column; gap: 1px; height: 100%; padding: 7px 9px;
   border: 1px solid #c9dbe8; border-radius: 7px; background: #fff;
@@ -163,7 +163,7 @@
 .ecew[data-level="rojo"] .ecew-official,
 .ecew[data-status="error"] .ecew-official,
 .ecew[data-status="nodata"] .ecew-official { border-color: #1d5f8a; box-shadow: 0 0 0 2px #1d5f8a22; }
-.ecew[data-level="rojo"] .ecew-official-title::after { content: ' · revísalos ahora'; color: #b02a21; }
+.ecew[data-level="rojo"] .ecew-official-title::after { content: ' · ahora'; color: #b02a21; }
 
 /* ---------- Horizonte ---------- */
 .ecew-horizon { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ecew-muted); font-size: 12px; }
