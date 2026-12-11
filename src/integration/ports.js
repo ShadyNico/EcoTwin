@@ -37,7 +37,8 @@
     SimulationState: ['current'],
     WeatherReceiver: ['setWeather'],
     FloodSource: ['current'],
-    AlertTarget: ['prepareFor']
+    AlertTarget: ['prepareFor'],
+    ScenarioSource: ['current']
   });
 
   /** ¿El objeto ofrece todos los miembros de la interfaz? (no importa qué más tenga) */

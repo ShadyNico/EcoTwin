@@ -30,11 +30,12 @@ test('coordenadas: el centro del modelo es el centro de Santo Domingo', () => {
   assert.ok(Math.abs(north.lat - c.lat - 1000 / 111320) < 1e-9);
 });
 
-test('nivel de peligro según la profundidad', () => {
-  assert.equal(FP.levelFor(0.05).key, 'leve');
-  assert.equal(FP.levelFor(0.2).key, 'moderada');
-  assert.equal(FP.levelFor(0.45).key, 'alta');
-  assert.equal(FP.levelFor(0.9).key, 'muy-alta');
+test('nivel de riesgo según la profundidad (escala común de la app)', () => {
+  assert.equal(FP.levelFor(0.05).key, 'bajo');
+  assert.equal(FP.levelFor(0.2).key, 'medio');
+  assert.equal(FP.levelFor(0.45).key, 'alto');
+  assert.equal(FP.levelFor(0.9).key, 'critico');
+  assert.equal(FP.levelFor, require('../src/risk-scale.js').levelFor, 'la misma función que el resto de la app');
 });
 
 test('nombres reales: un punto sobre una avenida toma su nombre', () => {
@@ -63,7 +64,7 @@ test('nombres reales: en un cruce da las dos calles', () => {
 test('descripción y descargas: coordenadas, barrio, CSV y GeoJSON', () => {
   const list = FP.describe([{ kind: 'bajo', x: 0, z: 0, radius: 60, depth: 0.42 }], places, [{ x: 10, z: 10 }, { x: 500, z: 500 }]);
   const p = list[0];
-  assert.equal(p.n, 1); assert.equal(p.buildings, 1); assert.equal(p.level.key, 'alta');
+  assert.equal(p.n, 1); assert.equal(p.buildings, 1); assert.equal(p.level.key, 'alto');
   assert.ok(p.street, 'el centro de la ciudad tiene una calle con nombre cerca');
   assert.ok(p.barrio, 'y un barrio');
   const csv = FP.toCSV(list).split('\n');

@@ -18,7 +18,7 @@
   'use strict';
 
   // Lectura segura de las variables de app.js (declaradas con let/const en el ámbito global).
-  /* global state, scene, camera, orbit, renderer, composer, sunLight, sky, roadsMesh, terrainMesh, cityRoot, buildingsMesh, vegetationMeshes, waterRuns, sectorFloodRadius, maxFloodDepth, groundAt, buildingZones, responseCenter, cityWidth, cityDepth, cityBaseY, gestureControls */
+  /* global state, scene, camera, orbit, renderer, composer, sunLight, sky, roadsMesh, terrainMesh, cityRoot, buildingsMesh, vegetationMeshes, waterRuns, sectorFloodRadius, maxFloodDepth, groundAt, buildingZones, responseCenter, baseFloodDepth, forecast, citizenReports, cityWidth, cityDepth, cityBaseY, gestureControls */
   const app = {
     state: () => (typeof state !== 'undefined' ? state : null),
     scene: () => (typeof scene !== 'undefined' ? scene : null),
@@ -116,6 +116,37 @@
     };
   }
 
+  /** ScenarioSource: el escenario actual para el agente de riesgo (solo lectura). */
+  function scenarioState() {
+    return {
+      current: () => {
+        const st = app.state(); if (!st) return null;
+        const d = app.doc(), area = st.selectedArea || null;
+        const safeCall = fn => { try { return fn(); } catch (e) { return null; } };
+        const maxDepth = typeof maxFloodDepth === 'function' ? safeCall(() => maxFloodDepth()) : 0;
+        const zones = typeof forecast === 'function' ? safeCall(() => forecast(maxDepth).count) : 0;
+        const label = d && d.getElementById('selectedLocation');
+        let reports = [];
+        const cr = typeof citizenReports !== 'undefined' ? citizenReports : null;
+        if (cr && typeof cr.getReports === 'function' && area) {
+          reports = (safeCall(() => cr.getReports()) || []).filter(r => r.location && Math.hypot(r.location.x - area.x, r.location.z - area.z) <= area.radius);
+        }
+        const rc = typeof responseCenter !== 'undefined' ? responseCenter : null;
+        return {
+          scenario: {
+            maxDepth: maxDepth || 0, baseDepth: typeof baseFloodDepth === 'function' ? safeCall(() => baseFloodDepth()) || 0 : 0,
+            rain: st.rain, duration: st.duration, drain: st.drain, blockage: st.blockage,
+            permeable: st.permeable, rainGardens: st.rainGardens, drainUpgrade: st.drainUpgrade,
+            running: !!st.running, progress: st.progress,
+            sectorName: label ? label.textContent.trim() : '', area: area ? { x: area.x, z: area.z, radius: area.radius } : null
+          },
+          zones: zones || 0, reports,
+          alerts: rc && typeof rc.getHistory === 'function' ? safeCall(() => rc.getHistory()) || [] : []
+        };
+      }
+    };
+  }
+
   /** AlertTarget: prepara una alerta en el centro de alertas (módulo de Daya) para una zona concreta. */
   function alertCenter() {
     return {
@@ -156,5 +187,5 @@
     return d ? d.querySelector('.map-stage') : null;
   }
 
-  return { sectorSource, cityArea, sceneAccess, ambience, environment, simulationState, floodState, alertCenter, renderTarget, simulationActivity, gestureActivity, mapOverlay };
+  return { sectorSource, cityArea, sceneAccess, ambience, environment, simulationState, floodState, alertCenter, scenarioState, renderTarget, simulationActivity, gestureActivity, mapOverlay };
 });

@@ -18,14 +18,11 @@
   const CENTER = { lat: -0.253734, lng: -79.176284 };     // SD_CENTER de app.js
   const M = 111320;
 
-  /** Niveles de peligro por profundidad del agua (criterios habituales de gestión de riesgos). */
-  const LEVELS = [
-    { key: 'leve', label: 'Leve', min: 0, color: '#3d8fd1', advice: 'Charcos: cuidado al caminar.' },
-    { key: 'moderada', label: 'Moderada', min: 0.15, color: '#d99a1e', advice: 'No cruzar caminando si el agua corre.' },
-    { key: 'alta', label: 'Alta', min: 0.3, color: '#e0662b', advice: 'Los autos pueden flotar. Evitar la zona.' },
-    { key: 'muy-alta', label: 'Muy alta', min: 0.6, color: '#c2362b', advice: 'Peligro para personas y vehículos. Evacuar.' }
-  ];
-  function levelFor(depth) { let l = LEVELS[0]; LEVELS.forEach(x => { if (depth >= x.min) l = x; }); return l; }
+  /** Niveles de riesgo: la escala común de la app (src/risk-scale.js). */
+  const Scale = (typeof window !== 'undefined' && window.EcoTwinRiskScale) ||
+    (typeof require === 'function' ? require('./risk-scale.js') : null);
+  const LEVELS = Scale.LEVELS;
+  const levelFor = Scale.levelFor;
 
   function toLatLng(x, z) {
     return { lat: CENTER.lat - z / M, lng: CENTER.lng + x / (M * Math.cos(CENTER.lat * Math.PI / 180)) };
@@ -113,14 +110,11 @@
     });
   }
 
-  /** Nivel de peligro del punto → nivel de riesgo del centro de alertas. */
-  const RISK_FOR = { leve: 'bajo', moderada: 'medio', alta: 'alto', 'muy-alta': 'critico' };
-
   /** Datos que recibe el centro de alertas para preparar la alerta de un punto inundado. */
   function alertPayload(p) {
     return {
       zone: { name: p.place + (p.barrio ? ' · ' + p.barrio : ''), lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)), radius: Math.round(p.radius), x: p.x, z: p.z },
-      scenario: { riskLevel: RISK_FOR[p.level.key] || 'medio', depth: Number(p.depth.toFixed(2)),
+      scenario: { riskLevel: p.level.key, depth: Number(p.depth.toFixed(2)),
         note: `Punto inundado n.º ${p.n} de la simulación · ${p.buildings} edificios cerca · ${p.level.advice}` }
     };
   }
@@ -201,7 +195,7 @@
           <div class="ecfp-body">
             <b class="ecfp-place">${esc(p.place)}</b>
             <span class="ecfp-meta">${p.barrio ? esc(p.barrio) + ' · ' : ''}${p.kind === 'sector' ? 'centro del sector' : 'punto bajo del terreno'}</span>
-            <span class="ecfp-data"><b>${fmt(p.depth, 2)} m</b> · ${p.level.label} · ${p.buildings} edificios cerca</span>
+            <span class="ecfp-data"><b>${fmt(p.depth, 2)} m</b> · Riesgo ${p.level.label.toLowerCase()} · ${p.buildings} edificios cerca</span>
             <span class="ecfp-advice">${p.level.advice}</span>
             <span class="ecfp-coord">${coord(p.lat)}, ${coord(p.lng)}</span>
           </div>
@@ -260,6 +254,23 @@
       notify();
     }
 
+    /** Prepara la alerta de un punto en el centro de alertas y lleva ahí a la persona.
+     *  Devuelve true si se preparó (o ya estaba), false si no se pudo, null si la simulación sigue. */
+    function alertPoint(p) {
+      if (!p || !o.alerts) return false;
+      if (alerted.has(pointKey(p))) {   // ya preparada: solo ir al centro de alertas (sin duplicarla)
+        if (centerEl && centerEl.scrollIntoView) centerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return true;
+      }
+      if (running) return null;
+      const pay = alertPayload(p);
+      let r = null; try { r = o.alerts.prepareFor(pay.zone, pay.scenario); } catch (err) { r = null; }
+      if (!r || !r.ok) return false;
+      alerted.add(pointKey(p)); centerEl = r.element || centerEl; lastKey = ''; refresh();
+      if (r.element && r.element.scrollIntoView) r.element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return true;
+    }
+
     function download(name, text, type) {
       const url = URL.createObjectURL(new Blob([text], { type }));
       const a = doc.createElement('a'); a.href = url; a.download = name; doc.body.appendChild(a); a.click(); a.remove();
@@ -271,18 +282,7 @@
       const p = list.find(x => String(x.n) === b.dataset.n);
       const act = b.dataset.act;
       if (act === 'focus') focus(p);
-      else if (act === 'alert' && p && o.alerts) {
-        if (alerted.has(pointKey(p))) {   // ya preparada: solo ir al centro de alertas (sin duplicarla)
-          if (centerEl && centerEl.scrollIntoView) centerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          return;
-        }
-        const pay = alertPayload(p);
-        let r = null; try { r = o.alerts.prepareFor(pay.zone, pay.scenario); } catch (err) { r = null; }
-        if (r && r.ok) {
-          alerted.add(pointKey(p)); centerEl = r.element || centerEl; lastKey = ''; refresh();
-          if (r.element && r.element.scrollIntoView) r.element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else b.textContent = 'Centro de alertas no disponible';
-      }
+      else if (act === 'alert' && p) { const r = alertPoint(p); if (r === false) b.textContent = 'Centro de alertas no disponible'; }
       else if (act === 'copy' && p) {
         const text = `${coord(p.lat)}, ${coord(p.lng)}`;
         const done = () => { b.textContent = 'Copiado'; setTimeout(() => { b.textContent = 'Copiar'; }, 1500); };
@@ -315,6 +315,8 @@
 
     return {
       refresh, focus: n => focus(list.find(p => p.n === n)),
+      prepareAlert: n => alertPoint(list.find(p => p.n === n)),
+      isRunning: () => running,
       getPoints: () => list.slice(),
       destroy() { if (timer) clearInterval(timer); clearPins(); o.container.innerHTML = ''; o.container.classList.remove('ecfp'); }
     };

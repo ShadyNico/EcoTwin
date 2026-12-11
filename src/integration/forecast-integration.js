@@ -54,7 +54,7 @@
       clearInterval: h => clearInterval(h)
     };
     const log = d.log === undefined ? (typeof console !== 'undefined' ? console.warn.bind(console) : null) : d.log;
-    const out = { liveRain: null, earlyWarning: null, rain3d: null, scheduler: null, limits: null, weather: null, satellite: null, realism: null, floodPoints: null };
+    const out = { liveRain: null, earlyWarning: null, rain3d: null, scheduler: null, limits: null, weather: null, satellite: null, realism: null, floodPoints: null, riskAgent: null };
     let realismWait = 0;
     const handles = [];
     let lastRain = null, lastSectorKey = null;
@@ -87,6 +87,25 @@
     if (modules.EarlyWarning && hosts.earlyWarning) {
       out.earlyWarning = safe(log, 'semáforo', () => Ports.assertPort(modules.EarlyWarning.create({ container: hosts.earlyWarning }), 'SectorForecast'));
       syncSector();
+    }
+
+    // 2b) Agente de riesgo con reglas mejoradas: escenario + puntos inundados + pronóstico + alertas
+    if (modules.RiskAgent && hosts.agentCard && Ports.implementsPort(ports.scenario, 'ScenarioSource')) {
+      out.riskAgent = safe(log, 'agente de riesgo', () => modules.RiskAgent.create({
+        card: hosts.agentCard,
+        buildingsUrl: d.buildingsDataUrl || 'assets/santo-domingo-buildings.json',
+        inputs: { current: () => {
+          const base = ports.scenario.current() || {};
+          const ew = out.earlyWarning && out.earlyWarning.getState ? out.earlyWarning.getState() : null;
+          return Object.assign(base, {
+            points: out.floodPoints ? out.floodPoints.getPoints() : [],
+            forecast: ew && ew.result ? Object.assign({ status: ew.status }, ew.result) : null,
+            liveRain: lastRain
+          });
+        } },
+        onAlert: n => (out.floodPoints ? out.floodPoints.prepareAlert(n) : false),
+        aiUrl: d.agentUrl === undefined ? '/api/agent' : d.agentUrl
+      }));
     }
 
     // 3) Partes del 3D: se crean cuando SceneAccess / RenderTarget estén disponibles
@@ -201,13 +220,13 @@
         LiveRain3D: win.EcoTwinLiveRain3D, RenderScheduler: win.EcoTwinRenderScheduler,
         CameraLimits: win.EcoTwinCameraLimits, SceneWeather: win.EcoTwinSceneWeather,
         SatelliteGround: win.EcoTwinSatelliteGround, CityRealism: win.EcoTwinCityRealism,
-        FloodPoints: win.EcoTwinFloodPoints
+        FloodPoints: win.EcoTwinFloodPoints, RiskAgent: win.EcoTwinRiskAgent
       },
-      hosts: { liveRain: doc.getElementById('liveRain'), earlyWarning: doc.getElementById('earlyWarning'), overlay: A.mapOverlay(), toolbar: doc.querySelector('.map-tools'), floodPoints: doc.getElementById('floodPoints') },
+      hosts: { liveRain: doc.getElementById('liveRain'), earlyWarning: doc.getElementById('earlyWarning'), overlay: A.mapOverlay(), toolbar: doc.querySelector('.map-tools'), floodPoints: doc.getElementById('floodPoints'), agentCard: doc.getElementById('agentCard') },
       ports: {
         sector: A.sectorSource(), area: A.cityArea(), ambience: A.ambience(),
         scene: A.sceneAccess, render: A.renderTarget,
-        environment: A.environment, simulation: A.simulationState(), flood: A.floodState(), alerts: A.alertCenter(),
+        environment: A.environment, simulation: A.simulationState(), flood: A.floodState(), alerts: A.alertCenter(), scenario: A.scenarioState(),
         activity: [A.simulationActivity(), A.gestureActivity()]
       },
       leaflet: win.L

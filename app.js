@@ -286,7 +286,7 @@ init3D();initLocationMap();updateRain();initEcoTwinX();
 
 function updateResponseContext(){
  if(!responseCenter)return;
- const depth=maxFloodDepth()*Math.pow(state.progress,1.16), riskLevel=depth>=.9?'critico':depth>=.4?'alto':depth>=.08?'medio':'bajo';
+ const depth=maxFloodDepth()*Math.pow(state.progress,1.16), riskLevel=window.EcoTwinRiskScale?window.EcoTwinRiskScale.levelFor(depth).key:(depth>=.6?'critico':depth>=.3?'alto':depth>=.15?'medio':'bajo'); // misma escala de riesgo en toda la app (src/risk-scale.js)
  responseCenter.setContext({sector:{name:$('selectedLocation').textContent||'Sector seleccionado',lat:state.selectedArea.lat,lng:state.selectedArea.lng,radius:state.selectedArea.radius},scenario:{riskLevel,depth,durationHours:state.duration,progress:state.progress,rain:state.rain},mitigations:{permeable:state.permeable,gardens:state.rainGardens,drainUpgrade:state.drainUpgrade}});
 }
 /* «Ver en el mapa» de un reporte: sube hasta el mapa 3D y acerca la cámara al pin (antes solo cambiaba el punto de mira, fuera de la vista). */

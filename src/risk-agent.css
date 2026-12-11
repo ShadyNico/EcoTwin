@@ -1,0 +1,69 @@
+/* EcoTwin · Agente de riesgo con reglas mejoradas (ocupa la tarjeta #agentCard de app.js) */
+.agent-card.ra-active #agentRisk,
+.agent-card.ra-active #agentNarrative,
+.agent-card.ra-active #agentMetrics,
+.agent-card.ra-active #agentRecommendations { display: none !important; }
+
+.ra-badge {
+  --ra-color: #3d8fd1;
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  color: var(--label, #172b35); background: var(--fill, rgba(0, 0, 0, .05));
+  border: 1px solid var(--separator, rgba(0, 0, 0, .08));
+}
+.ra-badge::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ra-color); }
+
+.ra { display: grid; gap: var(--s-2, 16px); margin: var(--s-2, 16px) 0; }
+.ra-narrative { margin: 0; font-size: var(--t-body, 15px); line-height: 1.5; color: var(--label, #172b35); }
+.ra-metrics { display: flex; flex-wrap: wrap; gap: var(--s-1, 8px); }
+.ra-metrics span {
+  padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: var(--accent-soft, rgba(8, 127, 117, .1)); color: var(--label, #172b35);
+}
+.ra-recs { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-1, 8px); }
+.ra-rec {
+  position: relative; padding: 8px 12px 8px 28px; border-radius: 10px;
+  font-size: 14px; line-height: 1.45; color: var(--label, #172b35); background: var(--fill, rgba(0, 0, 0, .03));
+}
+.ra-rec::before { content: ""; position: absolute; left: 12px; top: 15px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent, #087f75); }
+.ra-rec--urgente { background: rgba(224, 102, 43, .1); }
+.ra-rec--urgente::before { background: #e0662b; }
+.ra-rec--pronostico::before { background: #3d8fd1; }
+.ra-action {
+  display: inline-flex; align-items: center; margin-top: 6px; min-height: 32px; padding: 0 12px;
+  border-radius: 10px; border: 1px solid #e0662b; background: transparent; color: #b4481a;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.ra-action:hover { background: rgba(224, 102, 43, .08); }
+.ra-action:focus-visible { outline: 2px solid var(--accent, #087f75); outline-offset: 2px; }
+.ra-how summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent, #087f75); }
+.ra-how p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--label-2, #5d7480); }
+
+[data-theme="dark"] .ra-rec--urgente { background: rgba(243, 154, 92, .12); }
+[data-theme="dark"] .ra-action { color: #f39a5c; border-color: #f39a5c; }
+
+@media (pointer: coarse) { .ra-action { min-height: 44px; } }
+
+/* Análisis con IA (Claude) */
+.ra-ai { display: grid; gap: var(--s-1, 8px); padding: var(--s-2, 16px); border-radius: 12px;
+  border: 1px solid var(--separator, rgba(0, 0, 0, .08)); background: var(--fill, rgba(0, 0, 0, .03)); }
+.ra-ai[hidden] { display: none; }
+.ra-ai-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1, 8px) var(--s-2, 16px); }
+.ra-ai-btn { min-height: 40px; padding: 0 16px; border-radius: 12px; border: 0; cursor: pointer;
+  background: var(--accent, #087f75); color: #fff; font: inherit; font-size: 14px; font-weight: 700; }
+.ra-ai-btn:disabled { opacity: .7; cursor: progress; }
+.ra-ai-btn:focus-visible { outline: 2px solid var(--accent, #087f75); outline-offset: 2px; }
+.ra-ai-note { font-size: 13px; color: var(--label-2, #5d7480); }
+.ra-ai-msg { margin: 0; font-size: 13px; color: #b4481a; }
+.ra-ai-msg[hidden], .ra-ai-out[hidden] { display: none; }
+.ra-ai-summary { margin: 0; font-size: var(--t-body, 15px); line-height: 1.5; color: var(--label, #172b35); }
+.ra-ai-actions { margin: 0; padding-left: 20px; display: grid; gap: var(--s-1, 8px); font-size: 14px; color: var(--label, #172b35); }
+.ra-ai-actions small { display: block; color: var(--label-2, #5d7480); font-size: 13px; margin-top: 2px; }
+.ra-prio { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: #5d7480; }
+.ra-prio--ahora { background: #c2362b; } .ra-prio--pronto { background: #f0c25a; color: #3a2a00; } .ra-prio--preventiva { background: #3d8fd1; }
+.ra-ai-points, .ra-ai-warn { margin: 0; font-size: 14px; color: var(--label, #172b35); }
+.ra-ai-warn { padding: 8px 12px; border-radius: 10px; background: rgba(217, 154, 30, .12); }
+.ra-ai-foot { margin: 0; font-size: 12px; color: var(--label-2, #5d7480); }
+[data-theme="dark"] .ra-ai-btn { color: #04201c; }
+[data-theme="dark"] .ra-ai-msg { color: #f39a5c; }
+@media (pointer: coarse) { .ra-ai-btn { min-height: 44px; } }

@@ -19,3 +19,17 @@ CREATE TABLE IF NOT EXISTS reports (
 
 CREATE INDEX IF NOT EXISTS idx_reports_created ON reports (created_at);
 CREATE INDEX IF NOT EXISTS idx_reports_ip_created ON reports (ip_hash, created_at);
+
+-- EcoTwin · Agente de riesgo con IA: límite de uso y caché de respuestas
+CREATE TABLE IF NOT EXISTS agent_calls (
+  ip_hash    TEXT NOT NULL,     -- hash de la IP (nunca la IP en claro)
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agent_calls_ip ON agent_calls (ip_hash, created_at);
+CREATE INDEX IF NOT EXISTS idx_agent_calls_created ON agent_calls (created_at);
+
+CREATE TABLE IF NOT EXISTS agent_cache (
+  key        TEXT PRIMARY KEY,  -- hash del resumen del escenario
+  result     TEXT NOT NULL,     -- análisis en JSON
+  created_at INTEGER NOT NULL
+);
