@@ -11,6 +11,15 @@ jobs:
   validar:
     runs-on: ubuntu-latest
     steps:
+      - name: Solo develop puede promocionarse a main
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_BRANCH" != "develop" ]; then
+            echo "::error::main solo recibe promociones desde develop al cierre del proyecto."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
