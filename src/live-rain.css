@@ -23,8 +23,8 @@
 .eclr[data-status="error"] .eclr-summary { background: #fff1f0; color: #8d2a22; border-left: 4px solid #d23c32; }
 .eclr-time { margin: -4px 0 0; color: var(--eclr-muted); font: 11px var(--mono, ui-monospace, monospace); }
 
-.eclr-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; }
-.eclr-map { min-height: 260px; border-radius: 8px; border: 1px solid var(--eclr-line); overflow: hidden; z-index: 0; }
+.eclr-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.eclr-map { height: 300px; border-radius: 8px; border: 1px solid var(--eclr-line); overflow: hidden; z-index: 0; }
 .eclr-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; align-content: start; max-height: 300px; overflow: auto; }
 .eclr-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--eclr-line); }
 .eclr-item--rain { background: #f1f7fd; border-color: #bcd6ee; }
@@ -44,6 +44,36 @@
 .eclr-note { margin: 0; padding: 8px 10px; border-radius: 8px; border-left: 3px solid #1d6fb0; background: #f3f8fc; color: #304a57; font-size: 11.5px; }
 .eclr-note a { color: #1d5f8a; }
 
-@media (max-width: 700px) { .eclr-body { grid-template-columns: 1fr; } .eclr-map { min-height: 220px; } }
+@media (max-width: 700px) { .eclr-body { grid-template-columns: 1fr; } .eclr-map { height: 220px; } .eclr-list { max-height: 260px; } }
 @media (prefers-reduced-motion: reduce) { .eclr-kicker::before { animation: none; } }
 @keyframes eclr-blink { 50% { opacity: .25; } }
+
+/* Menos ruido: pocos lugares a la vista y «Ver todos».
+   La lista nunca supera el alto del mapa: al abrirse se desplaza por dentro
+   (antes crecía, estiraba el mapa y dejaba una zona gris). */
+.eclr-list { overscroll-behavior: contain; scrollbar-width: thin; }
+.eclr-more-item { position: sticky; bottom: 0; background: var(--eclr-bg); padding-top: 4px; }
+.eclr-more-item { list-style: none; }
+.eclr-more { width: 100%; min-height: 36px; border: 1px dashed var(--eclr-line); border-radius: 7px; background: transparent; color: #1d6fb0; font: 600 12px inherit; cursor: pointer; }
+.eclr-more:hover { border-style: solid; }
+.eclr-more:focus-visible { outline: 2px solid #1d6fb0; outline-offset: 2px; }
+
+/* ---------- Elegir un lugar: el mapa va a ese punto ---------- */
+.eclr-item { padding: 0 !important; border: 0 !important; display: block !important; }
+.eclr-item-btn {
+  display: flex; gap: 8px; align-items: flex-start; width: 100%; padding: 7px 9px;
+  border: 1px solid var(--eclr-line); border-radius: 7px; background: var(--eclr-bg);
+  color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.eclr-item--rain .eclr-item-btn { background: #f1f7fd; border-color: #bcd6ee; }
+.eclr-item-btn:hover { border-color: #1d6fb0; }
+.eclr-item-btn:focus-visible { outline: 2px solid #1d6fb0; outline-offset: 2px; }
+.eclr-item.is-selected .eclr-item-btn { border-color: #122a33; box-shadow: inset 3px 0 0 #1d6fb0; background: #e6f1fc; }
+.eclr-map { position: relative; }
+.eclr-reset {
+  position: absolute; z-index: 1000; top: 10px; right: 10px;
+  padding: 6px 10px; border: 1px solid var(--eclr-line); border-radius: 7px;
+  background: #fff; color: #12406f; font: 600 12px inherit; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15);
+}
+.eclr-reset[hidden] { display: none; }
+.eclr-reset:focus-visible { outline: 2px solid #1d6fb0; outline-offset: 2px; }

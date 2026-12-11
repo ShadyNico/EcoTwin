@@ -149,6 +149,11 @@
     const nowFn = () => (typeof o.now === 'function' ? o.now() : Date.now());
     const state = { status: 'idle', list: [], summary: null, error: null, fetchedAt: null, requestId: 0, destroyed: false };
     let ui = null, timer = null, map = null, markers = [];
+    let showAll = false;              // la lista muestra pocos lugares hasta pulsar «Ver todos»
+    let selectedId = null;            // lugar elegido en la lista o en el mapa
+    const markerById = new Map();
+    const reduceMotion = () => !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const COLLAPSED = o.collapsedCount || 4;
 
     function emit() { if (typeof o.onChange === 'function') { try { o.onChange(getState()); } catch (e) { /* noop */ } } }
     function getState() { return { status: state.status, list: state.list.slice(), summary: state.summary, error: state.error, fetchedAt: state.fetchedAt }; }
@@ -226,6 +231,13 @@
         map = L.map(ui.map, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 14, attribution: '© OpenStreetMap' }).addTo(map);
         map.fitBounds(locations.map(l => [l.lat, l.lng]), { padding: [18, 18] });
+        // «Ver todo»: vuelve a mostrar el cantón completo (aparece solo con un lugar elegido)
+        const reset = el('button', 'eclr-reset', '⤢ Ver todo');
+        reset.type = 'button'; reset.hidden = true; reset.title = 'Ver todo el cantón';
+        if (L.DomEvent) { L.DomEvent.disableClickPropagation(reset); L.DomEvent.disableScrollPropagation(reset); }
+        reset.addEventListener('click', clearSelection);
+        ui.map.appendChild(reset);
+        ui.reset = reset;
       } catch (e) { ui.map.hidden = true; map = null; }
     }
 
@@ -253,22 +265,41 @@
       // Lista: primero donde llueve más
       ui.list.replaceChildren();
       const sorted = state.list.slice().sort((a, b) => (b.mmh || 0) - (a.mmh || 0));
-      sorted.forEach(x => {
+      const visible = showAll ? sorted : sorted.slice(0, COLLAPSED);
+      visible.forEach(x => {
         const li = el('li', 'eclr-item' + (x.raining ? ' eclr-item--rain' : ''));
+        li.dataset.id = x.id;
+        // Cada lugar es un botón: al elegirlo, el mapa va a ese punto
+        const btn = el('button', 'eclr-item-btn');
+        btn.type = 'button';
+        btn.dataset.id = x.id;
+        btn.setAttribute('aria-pressed', String(x.id === selectedId));
         const key = x.status === 'ok' ? x.intensity.key : 'none';
-        li.appendChild(el('i', 'eclr-dot eclr-dot--' + key));
+        btn.appendChild(el('i', 'eclr-dot eclr-dot--' + key));
         const txt = el('span', 'eclr-item-text');
         txt.appendChild(el('b', null, x.name));
         txt.appendChild(el('small', null, x.status !== 'ok' ? 'Sin datos' : x.raining ? `${x.intensity.label.replace(/^Lluvia /, '')} · ${round1(x.mmh)} mm/h` : 'Sin lluvia'));
-        txt.title = x.status === 'ok' && x.raining ? `${x.label} · ${round1(x.mm)} mm en ${x.intervalMin} min` : '';
-        li.appendChild(txt);
+        btn.title = (x.status === 'ok' && x.raining ? `${x.label} · ${round1(x.mm)} mm en ${x.intervalMin} min. ` : '') + 'Ver en el mapa';
+        btn.appendChild(txt);
+        btn.addEventListener('click', () => select(x.id));
+        if (x.id === selectedId) li.classList.add('is-selected');
+        li.appendChild(btn);
         ui.list.appendChild(li);
       });
+      if (sorted.length > COLLAPSED) {
+        const li = el('li', 'eclr-more-item');
+        const more = el('button', 'eclr-more', showAll ? 'Ver menos' : `Ver todos (${sorted.length})`);
+        more.type = 'button';
+        more.setAttribute('aria-expanded', String(showAll));
+        more.addEventListener('click', () => { showAll = !showAll; render(); });
+        li.appendChild(more);
+        ui.list.appendChild(li);
+      }
 
       // Mapa
       initMap();
       if (map && o.L) {
-        markers.forEach(m => m.remove()); markers = [];
+        markers.forEach(m => m.remove()); markers = []; markerById.clear();
         state.list.forEach(x => {
           const key = x.status === 'ok' ? x.intensity.key : 'none';
           const m = o.L.circleMarker([x.lat, x.lng], {
@@ -276,9 +307,49 @@
             fillColor: COLORS[key], fillOpacity: x.raining ? 0.9 : 0.6
           }).addTo(map);
           m.bindTooltip(`${x.name}: ${x.status !== 'ok' ? 'sin datos' : x.raining ? x.label + ' (~' + round1(x.mmh) + ' mm/h)' : 'sin lluvia'}`);
-          markers.push(m);
+          m.on('click', () => select(x.id, { fromMap: true }));
+          markers.push(m); markerById.set(x.id, m);
         });
+        highlightMarker();
       }
+    }
+
+    // ---------------- Elegir un lugar: el mapa va a ese punto ----------------
+    function highlightMarker() {
+      markerById.forEach((m, id) => {
+        const on = id === selectedId;
+        m.setStyle({ color: on ? '#122a33' : '#fff', weight: on ? 3 : 2 });
+        if (on) { m.bringToFront(); m.openTooltip(); }
+      });
+      if (ui && ui.reset) ui.reset.hidden = !selectedId;
+    }
+
+    /** Elige un lugar (o lo suelta si ya estaba elegido) y mueve el mapa a ese punto. */
+    function select(id, opts) {
+      const place = state.list.find(x => x.id === id);
+      if (!place) return false;
+      if (id === selectedId && !(opts && opts.fromMap)) { clearSelection(); return true; }
+      selectedId = id;
+      // Si el lugar estaba oculto en la lista corta, se abre la lista completa
+      const sorted = state.list.slice().sort((a, b) => (b.mmh || 0) - (a.mmh || 0));
+      if (!showAll && sorted.findIndex(x => x.id === id) >= COLLAPSED) showAll = true;
+      render();
+      if (map) {
+        try {
+          const zoom = Math.max(map.getZoom(), 12);
+          if (reduceMotion()) map.setView([place.lat, place.lng], zoom); else map.flyTo([place.lat, place.lng], zoom, { duration: 0.8 });
+        } catch (e) { /* el mapa aún no tiene tamaño */ }
+      }
+      const item = ui && ui.list.querySelector(`li[data-id="${id}"]`);
+      if (item && item.scrollIntoView) item.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
+      return true;
+    }
+
+    function clearSelection() {
+      selectedId = null;
+      markerById.forEach(m => m.closeTooltip());
+      render();
+      fitMap();
     }
 
     ui = buildUI();
@@ -288,7 +359,7 @@
       if (!map) return false;
       try { map.invalidateSize(); map.fitBounds(locations.map(l => [l.lat, l.lng]), { padding: [18, 18] }); return true; } catch (e) { return false; }
     }
-    return { load, getState, destroy, fitMap, get element() { return ui ? ui.root : null; }, getLocations: () => locations.map(l => Object.assign({}, l)) };
+    return { load, getState, destroy, fitMap, select, clearSelection, getSelected: () => selectedId, get element() { return ui ? ui.root : null; }, getLocations: () => locations.map(l => Object.assign({}, l)) };
   }
 
   return { version: '1.0.0', DEFAULT_LOCATIONS: DEFAULT_LOCATIONS.map(l => Object.assign({}, l)), create,
