@@ -46,3 +46,11 @@ test('index.html carga la navegación por secciones', () => {
   assert.match(css, /\.sec-bar/, 'barra inferior en celular');
   assert.match(css, /safe-area-inset-bottom/, 'respeta la barra de inicio del celular');
 });
+
+test('la barra lateral de secciones queda fija al desplazar la página (escritorio)', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'section-nav.css'), 'utf8');
+  const block = css.slice(css.indexOf('@media (min-width: 641px)'));
+  assert.match(block, /\.sidebar\s*\{[^}]*position: sticky/);
+  assert.match(block, /top: 0/);
+  assert.match(block, /height: 100vh/);
+});

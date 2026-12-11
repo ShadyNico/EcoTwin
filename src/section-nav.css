@@ -108,3 +108,13 @@
 @media (max-width: 640px) {
   .has-section-nav .map-help { top: 56px !important; left: auto !important; right: 8px !important; }
 }
+
+/* ---------- Barra lateral fija al desplazar la página ---------- */
+/* Antes se estiraba con toda la página y desaparecía al bajar; ahora queda a la vista */
+@media (min-width: 641px) {
+  .has-section-nav .sidebar {
+    position: sticky; top: 0; align-self: flex-start;
+    height: 100vh; height: 100dvh; min-height: 0 !important;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+}
