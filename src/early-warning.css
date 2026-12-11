@@ -238,3 +238,22 @@
 
 @keyframes ecew-spin { to { transform: rotate(360deg); } }
 @keyframes ecew-pulse { 50% { box-shadow: 0 0 4px 0 currentColor; } }
+
+/* ---------- Menos ruido: lo secundario detrás de «Más detalles» y «Ver avisos oficiales» ---------- */
+.ecew-more, .ecew-official-more { border: 1px solid var(--ecew-line); border-radius: 8px; padding: 0 12px; background: var(--ecew-bg); }
+.ecew-more > summary, .ecew-official-more > summary { padding: 10px 0; cursor: pointer; font-weight: 700; color: var(--ecew-teal); list-style-position: inside; }
+.ecew-more[open] { display: grid; gap: 12px; padding-bottom: 12px; }
+.ecew-official-more[open] { padding-bottom: 10px; }
+.ecew-more > summary:focus-visible, .ecew-official-more > summary:focus-visible { outline: 2px solid var(--ecew-teal); outline-offset: 2px; }
+.ecew-details { border: 0 !important; padding: 0 !important; }
+.ecew-details-title { margin: 4px 0 6px; font-size: 13px; }
+
+/* ---------- «Más detalles» en lenguaje simple ---------- */
+.ecew-reasons { font-size: 13.5px; line-height: 1.5; }
+.ecew-reasons li + li { margin-top: 4px; }
+.ecew-mm-note { margin: 2px 0 8px; color: var(--ecew-muted); font-size: 12px; }
+.ecew-tech { margin-top: 6px; border-top: 1px dashed var(--ecew-line); padding-top: 6px; }
+.ecew-tech > summary { cursor: pointer; padding: 6px 0; color: var(--ecew-muted); font-size: 12px; font-weight: 600; }
+.ecew-tech[open] { display: grid; gap: 8px; }
+.ecew-tech-reasons { font-size: 12px; color: var(--ecew-muted); }
+.ecew-refline small { font-family: var(--ecew-font) !important; font-size: 10.5px !important; }

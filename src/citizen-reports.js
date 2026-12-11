@@ -68,6 +68,10 @@
     const onChange = typeof options.onChange === 'function' ? options.onChange : () => {};
     const onPlaceRequest = typeof options.onPlaceRequest === 'function' ? options.onPlaceRequest : () => {};
     const onSelect = typeof options.onSelect === 'function' ? options.onSelect : () => {};
+    // Opcional: «Usar mi ubicación». geo = { inZone(lat, lng) → bool, toScene(lat, lng) → { x, z } }
+    const geo = options.geo && typeof options.geo.toScene === 'function' ? options.geo : null;
+    const onLocated = typeof options.onLocated === 'function' ? options.onLocated : () => {};
+    const geolocation = options.geolocation || (typeof navigator !== 'undefined' && navigator.geolocation ? navigator.geolocation : null);
     // Opcional: ¿se puede editar/borrar este reporte? (en modo compartido, solo los propios)
     const canModify = typeof options.canModify === 'function' ? options.canModify : () => true;
     // Opcional: textos según dónde se guardan los reportes (este navegador o compartidos)
@@ -92,7 +96,7 @@
     function render() {
       if (!refs.list) return;
       refs.count.textContent = String(reports.length);
-      refs.place.textContent = placing ? 'Haz clic en el mapa superior para ubicar el reporte…' : placement ? `${placement.lat.toFixed(5)}, ${placement.lng.toFixed(5)} · ubicación lista` : 'Primero marca el punto en el mapa superior.';
+      refs.place.textContent = placing ? 'Haz clic en el mapa superior para ubicar el reporte…' : placement ? `${placement.lat.toFixed(5)}, ${placement.lng.toFixed(5)} · ubicación lista` : (geo && geolocation ? 'Usa tu ubicación o marca el punto en el mapa.' : 'Primero marca el punto en el mapa superior.');
       refs.list.replaceChildren();
       if (!reports.length) {
         const empty = document.createElement('p'); empty.className = 'ecr-empty'; empty.textContent = 'Aún no hay reportes. Marca un punto y registra el primer incidente.'; refs.list.append(empty);
@@ -120,6 +124,35 @@
       });
     }
     function select(id) { const report = reports.find(r => r.id === id); if (!report) return false; selectedId = id; render(); onSelect({ ...report, location: { ...report.location } }); return true; }
+    /** «Usar mi ubicación»: toma la posición del dispositivo y la deja como punto del reporte. */
+    function useMyLocation() {
+      if (!geo || !geolocation) { showMessage('Este navegador no puede dar tu ubicación. Marca el punto en el mapa.', 'error'); return Promise.resolve(false); }
+      if (refs.locate) { refs.locate.disabled = true; refs.locate.textContent = 'Buscando tu ubicación…'; }
+      showMessage('Buscando tu ubicación…');
+      const done = () => { if (refs.locate) { refs.locate.disabled = false; refs.locate.textContent = '◎ Usar mi ubicación'; } };
+      return new Promise(resolve => {
+        geolocation.getCurrentPosition(pos => {
+          done();
+          const lat = pos.coords.latitude, lng = pos.coords.longitude, accuracy = Math.round(pos.coords.accuracy || 0);
+          if (typeof geo.inZone === 'function' && !geo.inZone(lat, lng)) {
+            showMessage('Tu ubicación está fuera de la zona del mapa 3D (recuadro verde). Marca el punto en el mapa.', 'error');
+            return resolve(false);
+          }
+          const s = geo.toScene(lat, lng);
+          if (!setPlacement({ lat, lng, x: s.x, z: s.z })) return resolve(false);
+          showMessage(`Ubicación lista${accuracy ? ` (precisión ±${accuracy} m)` : ''}. Completa el reporte y guárdalo.`);
+          onLocated({ lat, lng, x: s.x, z: s.z, accuracy });
+          resolve(true);
+        }, err => {
+          done();
+          const msg = err && err.code === 1 ? 'Permiso de ubicación denegado. Actívalo en el candado de la barra de direcciones o marca el punto en el mapa.'
+            : err && err.code === 3 ? 'Tardó demasiado en encontrar tu ubicación. Intenta de nuevo o marca el punto en el mapa.'
+            : 'No se pudo obtener tu ubicación. Revisa el GPS o marca el punto en el mapa.';
+          showMessage(msg, 'error');
+          resolve(false);
+        }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+      });
+    }
     function requestPlacement() { placing = true; showMessage('Haz clic dentro de la cobertura verde en el mapa para ubicar el incidente.'); render(); onPlaceRequest(); }
     function setPlacement(point) {
       if (!validLocation(point)) { showMessage('La ubicación no es válida.', 'error'); return false; }
@@ -151,10 +184,12 @@
     function mount(target = options.container) {
       host = typeof target === 'string' ? document.querySelector(target) : target;
       if (!host) throw new Error('EcoTwinCitizenReports: falta un contenedor.');
-      host.innerHTML = '<section class="ecr-root" aria-label="Reportes ciudadanos"><div class="ecr-heading"><div><span class="ecr-kicker">PARTICIPACIÓN CIUDADANA · DEMO</span><h2 id="citizenReportsTitle">Reporta un incidente</h2><p>Reporte ciudadano de demostración · no verificado. No son alertas oficiales.</p></div><span class="ecr-count" aria-label="Cantidad de reportes">0</span></div><div class="ecr-callout"></div><button type="button" class="ecr-place">＋ Marcar ubicación en el mapa</button><p class="ecr-placement" aria-live="polite"></p><form class="ecr-form"><label>Tipo de incidente<select name="type" required><option value="flood">Calle inundada</option><option value="drain">Alcantarilla tapada</option><option value="landslide">Deslizamiento</option></select></label><label>Descripción opcional<textarea name="description" maxlength="280" rows="2" placeholder="¿Qué observaste? (máx. 280 caracteres)"></textarea></label><label>Foto opcional<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small class="ecr-photo-hint"></small></label><div class="ecr-form-actions"><button type="submit" class="ecr-submit">Guardar reporte</button><button type="button" class="ecr-relocate" hidden>Cambiar punto en el mapa</button><button type="button" class="ecr-cancel" hidden>Cancelar edición</button></div></form><p class="ecr-message" role="status" aria-live="polite" hidden></p><div class="ecr-list-heading"><h3>Reportes del sector</h3><span>Selecciónalos para ver su pin 3D</span></div><div class="ecr-list"></div></section>';
+      host.innerHTML = '<section class="ecr-root" aria-label="Reportes ciudadanos"><div class="ecr-heading"><div><span class="ecr-kicker">PARTICIPACIÓN CIUDADANA · DEMO</span><h2 id="citizenReportsTitle">Reporta un incidente</h2><p>Reporte ciudadano de demostración · no verificado. No son alertas oficiales.</p></div><span class="ecr-count" aria-label="Cantidad de reportes">0</span></div><div class="ecr-callout"></div><div class="ecr-place-row"><button type="button" class="ecr-locate" hidden>◎ Usar mi ubicación</button><button type="button" class="ecr-place">＋ Marcar en el mapa</button></div><p class="ecr-placement" aria-live="polite"></p><form class="ecr-form"><label>Tipo de incidente<select name="type" required><option value="flood">Calle inundada</option><option value="drain">Alcantarilla tapada</option><option value="landslide">Deslizamiento</option></select></label><label>Descripción opcional<textarea name="description" maxlength="280" rows="2" placeholder="¿Qué observaste? (máx. 280 caracteres)"></textarea></label><label>Foto opcional<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small class="ecr-photo-hint"></small></label><div class="ecr-form-actions"><button type="submit" class="ecr-submit">Guardar reporte</button><button type="button" class="ecr-relocate" hidden>Cambiar punto en el mapa</button><button type="button" class="ecr-cancel" hidden>Cancelar edición</button></div></form><p class="ecr-message" role="status" aria-live="polite" hidden></p><div class="ecr-list-heading"><h3>Reportes del sector</h3><span>Selecciónalos para ver su pin 3D</span></div><div class="ecr-list"></div></section>';
       refs = { root: host.querySelector('.ecr-root'), place: host.querySelector('.ecr-placement'), placeButton: host.querySelector('.ecr-place'), form: host.querySelector('.ecr-form'), type: host.querySelector('[name=type]'), description: host.querySelector('[name=description]'), file: host.querySelector('[name=photo]'), submit: host.querySelector('.ecr-submit'), relocate: host.querySelector('.ecr-relocate'), cancel: host.querySelector('.ecr-cancel'), message: host.querySelector('.ecr-message'), list: host.querySelector('.ecr-list'), count: host.querySelector('.ecr-count'), callout: host.querySelector('.ecr-callout'), photoHint: host.querySelector('.ecr-photo-hint') };
       applyTexts();
       refs.placeButton.addEventListener('click', requestPlacement);
+      refs.locate = host.querySelector('.ecr-locate');
+      if (refs.locate && geo && geolocation) { refs.locate.hidden = false; refs.locate.addEventListener('click', useMyLocation); }
       refs.form.addEventListener('submit', async event => {
         event.preventDefault();
         try {
@@ -182,7 +217,7 @@
       if (selectedId && !reports.some(r => r.id === selectedId)) selectedId = null;
       render(); emit('synced'); return getReports();
     }
-    const instance = { mount, add, update, remove: removeReport, select, setPlacement, requestPlacement, isPlacing: () => placing, getReports, getSelected: () => reports.find(r => r.id === selectedId) || null, wasPersisted: () => lastPersistOk,
+    const instance = { mount, add, update, remove: removeReport, select, setPlacement, requestPlacement, useMyLocation, isPlacing: () => placing, getReports, getSelected: () => reports.find(r => r.id === selectedId) || null, wasPersisted: () => lastPersistOk,
       reload, setTexts,
       drainageMultiplierAt: (x, z, radius) => drainageMultiplierAt(reports, x, z, radius),
       destroy: () => { if (host) host.replaceChildren(); host = null; refs = {}; } };

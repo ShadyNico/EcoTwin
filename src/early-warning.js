@@ -175,6 +175,29 @@
       : `Lluvia ${word} a las ${f(r.period.start)} (en ${formatCountdown(r.countdownMs)}).`;
   }
 
+  const AMOUNT_WORD = { verde: 'poca lluvia', amarillo: 'lluvia moderada', naranja: 'mucha lluvia', rojo: 'muchísima lluvia' };
+  const COLOR_WORD = { verde: 'verde', amarillo: 'amarillo', naranja: 'naranja', rojo: 'rojo' };
+
+  /**
+   * «¿Por qué este color?» en palabras de todos los días (sin «umbral» ni «≥»).
+   * Usa los mismos datos de evaluate(); `fmt(ms)` da la hora, p. ej. "18:00".
+   */
+  function plainReasons(r, fmt) {
+    if (!r || r.status !== 'ready') return [];
+    const f = typeof fmt === 'function' ? fmt : (ms => new Date(ms).toISOString().slice(11, 16));
+    const acc = round1(r.accumulated24h), peak = r.peakHour ? round1(r.peakHour.mm) : 0;
+    const a = r.thresholds.accumulated24h, p = r.thresholds.peakHourly;
+    const out = [`En las próximas 24 horas caerían unos ${acc} mm: ${AMOUNT_WORD[r.byAccumulated]}.`];
+    out.push(peak > 0
+      ? `La hora con más lluvia (${f(r.peakHour.t)}) traería ${peak} mm: lluvia ${PEAK_WORD[r.byPeak]}.`
+      : 'No se espera ninguna hora con lluvia.');
+    out.push(r.level === 'verde'
+      ? 'Por eso el semáforo está en verde: no se espera lluvia fuerte.'
+      : `Por eso el semáforo está en ${COLOR_WORD[r.level]}.`);
+    out.push(`El amarillo empieza con ${a.amarillo} mm en un día o ${p.amarillo} mm en una sola hora.`);
+    return out;
+  }
+
   function formatCountdown(ms) {
     if (!isNum(ms)) return '—';
     if (ms <= 0) return 'en curso';
@@ -529,28 +552,39 @@
               <p class="ecew-official-text" data-ref="officialText">Decide siempre con las autoridades.</p>
             </div>
           </div>
-          <ul class="ecew-official-list" data-ref="officialList"></ul>
           <a class="ecew-911" data-ref="emergency" href="${EMERGENCY.url}"><b>${EMERGENCY.label}</b><span>${EMERGENCY.detail}</span></a>
+          <details class="ecew-official-more">
+            <summary>Ver avisos oficiales</summary>
+            <ul class="ecew-official-list" data-ref="officialList"></ul>
+          </details>
         </section>
+        <details class="ecew-more" data-ref="more" hidden>
+        <summary>Más detalles</summary>
         <div class="ecew-horizon" data-ref="horizonWrap" hidden>
-          <span>Ver pronóstico:</span>
+          <span>Ver:</span>
           <div class="ecew-seg" role="group" aria-label="Horizonte del pronóstico">
-            <button type="button" data-h="24">24 h</button><button type="button" data-h="48">48 h</button><button type="button" data-h="72">72 h</button>
+            <button type="button" data-h="24">1 día</button><button type="button" data-h="48">2 días</button><button type="button" data-h="72">3 días</button>
           </div>
         </div>
         <figure class="ecew-chartbox" data-ref="chartBox" hidden>
-          <figcaption>Lluvia por hora <small>(mm)</small></figcaption>
+          <figcaption>¿A qué hora lloverá más? <small>Barra más alta = más lluvia</small></figcaption>
           <div class="ecew-chart" data-ref="chart" aria-hidden="true"></div>
           <div class="ecew-axis" data-ref="axis" aria-hidden="true"></div>
         </figure>
         <ul class="ecew-days" data-ref="days" hidden></ul>
         <ul class="ecew-warnings" data-ref="warnings" hidden></ul>
-        <details class="ecew-details" data-ref="details" hidden>
-          <summary>¿Por qué este color?</summary>
+        <div class="ecew-details" data-ref="details" hidden>
+          <h4 class="ecew-details-title">¿Por qué este color?</h4>
           <ul class="ecew-reasons" data-ref="reasons"></ul>
-          <table class="ecew-thresholds" data-ref="thTable"></table>
-          <p class="ecew-source" data-ref="source"></p>
-          <div class="ecew-table-wrap"><table class="ecew-hours" data-ref="hoursTable"></table></div>
+          <p class="ecew-mm-note">1 mm de lluvia = 1 litro de agua por cada metro cuadrado.</p>
+          <details class="ecew-tech">
+            <summary>Datos técnicos</summary>
+            <ul class="ecew-reasons ecew-tech-reasons" data-ref="techReasons"></ul>
+            <table class="ecew-thresholds" data-ref="thTable"></table>
+            <p class="ecew-source" data-ref="source"></p>
+            <div class="ecew-table-wrap"><table class="ecew-hours" data-ref="hoursTable"></table></div>
+          </details>
+        </div>
         </details>
         <p class="ecew-disclaimer"><b>No es una alerta oficial.</b> Muestra lluvia pronosticada (mm), no inundación.</p>`;
       host.appendChild(root);
@@ -619,7 +653,7 @@
       ui.msg.hidden = !msg;
 
       const ready = state.status === 'ready';
-      ['main', 'scale', 'todo', 'metrics', 'horizonWrap', 'chartBox', 'details'].forEach(k => { ui[k].hidden = !ready; });
+      ['main', 'scale', 'todo', 'metrics', 'more', 'horizonWrap', 'chartBox', 'details'].forEach(k => { ui[k].hidden = !ready; });
       if (!ready) { ui.days.hidden = true; ui.warnings.hidden = true; return; }
 
       // Semáforo + frase simple + escala de colores + qué hacer
@@ -673,7 +707,8 @@
       // Línea de referencia: desde aquí una hora ya cuenta como «atención» (amarillo)
       const ref = el('span', 'ecew-refline');
       ref.style.bottom = Math.min(100, (r.thresholds.peakHourly.amarillo / top) * 100) + '%';
-      ref.appendChild(el('small', null, 'atención ≥ ' + r.thresholds.peakHourly.amarillo + ' mm/h'));
+      ref.appendChild(el('small', null, 'desde aquí: atención'));
+      ref.title = 'Desde ' + r.thresholds.peakHourly.amarillo + ' mm en una hora';
       ui.chart.appendChild(ref);
       // Eje de horas: «Ahora» y una etiqueta cada 3 h (cada 6 h en 48/72 h)
       ui.axis.replaceChildren();
@@ -685,7 +720,7 @@
       ui.days.hidden = r.days.length < 2;
       r.days.forEach(d => {
         const li = el('li', 'ecew-day' + (d.level ? ' ecew-day--' + d.level : ' ecew-day--none'));
-        li.appendChild(el('b', null, d.index === 0 ? 'Próximas 24 h' : 'De ' + d.index * 24 + ' a ' + (d.index + 1) * 24 + ' h'));
+        li.appendChild(el('b', null, ['Día 1 (próximas 24 h)', 'Día 2', 'Día 3'][d.index] || 'Día ' + (d.index + 1)));
         li.appendChild(el('span', null, d.level ? LEVEL_INFO[d.level].label + ' · ' + round1(d.accumulated) + ' mm' : 'Sin datos'));
         ui.days.appendChild(li);
       });
@@ -697,7 +732,9 @@
 
       // Explicación y valores usados
       ui.reasons.replaceChildren();
-      r.reasons.forEach(t => ui.reasons.appendChild(el('li', null, t)));
+      plainReasons(r, hourText).forEach(t => ui.reasons.appendChild(el('li', null, t)));
+      ui.techReasons.replaceChildren();
+      r.reasons.forEach(t => ui.techReasons.appendChild(el('li', null, t)));
       const th = r.thresholds;
       ui.thTable.innerHTML = '<caption>Umbrales de demostración (se compara con ≥)</caption>' +
         '<thead><tr><th>Criterio</th><th>Amarillo</th><th>Naranja</th><th>Rojo</th></tr></thead>';
@@ -748,7 +785,7 @@
     create,
     mount: (container, options) => create(Object.assign({}, options, { container })),
     // Utilidades puras
-    evaluate, classify, resolveThresholds, normalizeSeries, parseTime, formatCountdown, buildHeadline,
+    evaluate, classify, resolveThresholds, normalizeSeries, parseTime, formatCountdown, buildHeadline, plainReasons,
     buildForecastUrl, fetchForecast, sectorKey
   };
 });
