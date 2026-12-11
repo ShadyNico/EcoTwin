@@ -208,3 +208,38 @@ test('tarjeta: dice qué modelo respondió', () => {
   assert.match(src, /Llama 3\.3 70B \(Workers AI, gratis\)/);
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'functions', 'api', 'agent.js'), 'utf8'), /enlace Workers AI con el nombre AI/);
 });
+
+// ---------- Workers AI: respuestas imperfectas de modelos abiertos ----------
+test('Workers AI: si el modo JSON falla, un segundo intento en texto lo rescata', async () => {
+  const { askWorkersAI, sanitizeSummary } = await core();
+  const { value } = sanitizeSummary(RA.aiSummary(input));
+  let call = 0;
+  const AI = { run: async (model, params) => {
+    call++;
+    if (params.response_format) throw new Error("JSON Mode couldn't be met");
+    assert.match(params.messages[0].content, /SOLO un objeto JSON válido/);
+    return { response: 'Claro, aquí está el análisis:\n```json\n' + JSON.stringify(goodAnswer) + '\n```\nEspero que ayude.' };
+  } };
+  const r = await askWorkersAI(AI, value);
+  assert.equal(call, 2); assert.equal(r.stage, 'wai_text');
+  assert.equal(r.answer.resumen, goodAnswer.resumen);
+});
+
+test('Workers AI: acepta variantes (acciones como texto, claves en inglés, objeto envuelto)', async () => {
+  const { askWorkersAI, sanitizeSummary, normalizeAnswer } = await core();
+  const { value } = sanitizeSummary(RA.aiSummary(input));
+  const variant = { analisis: { summary: 'Riesgo alto en el centro.', actions: ['Cerrar el paso en la avenida.', { priority: 'Ahora', action: 'Avisar a vecinos', reason: 'Hay 42 cm' }], puntos: [{ numero: 1, reason: 'Más profundo' }] } };
+  const r = await askWorkersAI(fakeAI({ response: variant }), value);
+  assert.equal(r.answer.resumen, 'Riesgo alto en el centro.');
+  assert.deepEqual(r.answer.acciones.map(a => a.prioridad), ['pronto', 'ahora']);
+  assert.deepEqual(r.answer.puntos_prioritarios, [{ n: 1, razon: 'Más profundo' }]);
+  assert.equal(normalizeAnswer(null), null);
+});
+
+needsDb('servidor con Workers AI: si no hay forma de leer la respuesta, dice en qué paso falló', async () => {
+  const { handleAgent } = await core();
+  const res = await handleAgent(post(RA.aiSummary(input)), { AI: fakeAI({ response: 'no tengo idea' }), DB: fakeD1() });
+  assert.equal(res.status, 502);
+  const j = await res.json();
+  assert.equal(j.code, 'wai_parse'); assert.match(j.error, /\(código: wai_parse\)/);
+});

@@ -187,31 +187,68 @@ export function pickProvider(env) {
   return hasClaude ? 'claude' : hasWai ? 'workers-ai' : null;
 }
 
-/** Llama a Workers AI (Llama 3.3 70B) con respuesta JSON según el mismo esquema. */
+/** Ejemplo del formato pedido (para el segundo intento, sin modo JSON). */
+const EXAMPLE = '{"resumen":"…","acciones":[{"prioridad":"ahora|pronto|preventiva","accion":"…","motivo":"…"}],"puntos_prioritarios":[{"n":1,"razon":"…"}],"advertencia":"…"}';
+
+/** Saca el primer objeto JSON de un texto (con o sin ```json, con texto antes o después). */
+export function extractJson(text) {
+  if (text && typeof text === 'object') return text;
+  if (typeof text !== 'string') return null;
+  const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  try { return JSON.parse(t); } catch (e) { /* busca el bloque { … } */ }
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+}
+
+/** Acepta variantes comunes de modelos abiertos: acciones como texto, claves en inglés, objeto envuelto. */
+export function normalizeAnswer(raw) {
+  let a = raw;
+  if (a && typeof a === 'object' && !a.resumen) {
+    const inner = Object.values(a).find(v => v && typeof v === 'object' && !Array.isArray(v) && (v.resumen || v.summary));
+    if (inner) a = inner;
+  }
+  if (!a || typeof a !== 'object') return null;
+  const pick = (...k) => { for (const x of k) if (a[x] != null) return a[x]; return undefined; };
+  const acc = pick('acciones', 'actions', 'recomendaciones') || [];
+  return {
+    resumen: pick('resumen', 'summary', 'analisis'),
+    acciones: (Array.isArray(acc) ? acc : []).map(x => (typeof x === 'string'
+      ? { prioridad: 'pronto', accion: x, motivo: '' }
+      : { prioridad: String(x.prioridad || x.priority || 'pronto').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+          accion: x.accion || x.action || x.texto || '', motivo: x.motivo || x.reason || x.razon || '' })),
+    puntos_prioritarios: (pick('puntos_prioritarios', 'puntos', 'priority_points') || []).map(p => ({ n: Number(p && (p.n != null ? p.n : p.numero)), razon: (p && (p.razon || p.reason)) || '' })),
+    advertencia: pick('advertencia', 'warning', 'nota') || ''
+  };
+}
+
+/** Llama a Workers AI (Llama 3.3 70B). Primero con modo JSON; si falla, un segundo intento pidiendo JSON en texto. */
 export async function askWorkersAI(ai, summary) {
-  let r;
-  try {
-    r = await ai.run(WORKERS_MODEL, {
-      messages: [
-        { role: 'system', content: SYSTEM + '\n- Responde únicamente en español y solo con el JSON pedido.' },
-        { role: 'user', content: 'Resumen del escenario (JSON):\n' + JSON.stringify(summary) }
-      ],
-      max_tokens: 1500,
-      temperature: 0.2,
-      response_format: { type: 'json_schema', json_schema: SCHEMA }
-    });
-  } catch (e) {
-    const m = String((e && e.message) || e);
-    if (/4006|neuron|allocation|quota/i.test(m)) return { error: 'quota' };
-    if (/JSON Mode couldn't be met/i.test(m)) return { error: 'invalid' };
-    return { error: 'api' };
+  const user = { role: 'user', content: 'Resumen del escenario (JSON):\n' + JSON.stringify(summary) };
+  const attempts = [
+    { stage: 'wai_json', params: { response_format: { type: 'json_schema', json_schema: SCHEMA } },
+      system: SYSTEM + '\n- Responde únicamente en español y solo con el JSON pedido.' },
+    { stage: 'wai_text', params: {},
+      system: SYSTEM + '\n- Responde únicamente en español.\n- Tu respuesta debe ser SOLO un objeto JSON válido, sin texto antes ni después, con esta forma exacta:\n' + EXAMPLE }
+  ];
+  let lastError = 'wai_parse';
+  for (const at of attempts) {
+    let r;
+    try {
+      r = await ai.run(WORKERS_MODEL, Object.assign({ messages: [{ role: 'system', content: at.system }, user], max_tokens: 1500, temperature: 0.2 }, at.params));
+    } catch (e) {
+      const m = String((e && e.message) || e);
+      if (/4006|neuron|allocation|quota/i.test(m)) return { error: 'quota' };
+      lastError = /JSON Mode couldn't be met/i.test(m) ? 'wai_json_mode' : 'wai_api';
+      continue;                                   // segundo intento sin modo JSON
+    }
+    const parsed = extractJson(r && r.response);
+    if (!parsed) { lastError = 'wai_parse'; continue; }
+    const answer = validateAnswer(normalizeAnswer(parsed), summary);
+    if (answer) return { answer, model: WORKERS_MODEL, stage: at.stage };
+    lastError = 'wai_shape';
   }
-  let parsed = r && r.response;
-  if (typeof parsed === 'string') {
-    try { parsed = JSON.parse(parsed.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '')); } catch (e) { return { error: 'invalid' }; }
-  }
-  const answer = validateAnswer(parsed, summary);
-  return answer ? { answer, model: WORKERS_MODEL } : { error: 'invalid' };
+  return { error: lastError === 'wai_api' ? 'api' : 'invalid', detail: lastError };
 }
 
 export async function handleAgent(request, env, opts = {}) {
@@ -260,7 +297,7 @@ export async function handleAgent(request, env, opts = {}) {
     }
   }
   if (r.error === 'refusal') return fail(502, 'La IA no pudo analizar este escenario. Se muestran las reglas del simulador.', 'refusal');
-  if (r.error) return fail(502, 'La respuesta de la IA no fue válida. Intenta de nuevo.', r.error);
+  if (r.error) return fail(502, 'La respuesta de la IA no fue válida. Intenta de nuevo.' + (r.detail ? ` (código: ${r.detail})` : ''), r.detail || r.error);
 
   const result = Object.assign({}, r.answer, { modelo: r.model || MODEL, proveedor: provider, generado: now, nivel: summary.nivel_reglas });
   await env.DB.prepare('INSERT OR REPLACE INTO agent_cache (key, result, created_at) VALUES (?, ?, ?)').bind(key, JSON.stringify(result), now).run();
