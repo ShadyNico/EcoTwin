@@ -46,39 +46,57 @@ Se amplió el prototipo para pasar de "simulador visual" a una herramienta que *
 
 > El alcance sigue siendo didáctico: no es un modelo hidrológico calibrado ni un pronóstico, y no debe usarse para decisiones de emergencia.
 
-## Cómo crear una rama y subirla a tu GitHub
+## Flujo de trabajo del equipo
 
-Repositorio actual: `origin` → `https://github.com/BruceRodri/ecotwin-santo-domingo.git` (rama `main`).
+El trabajo diario se integra en `develop`. `main` se conserva como versión estable y solo se actualiza al cerrar el proyecto, mediante un PR de `develop` hacia `main`.
 
-1. Revisa qué archivos cambiaste:
-   ```bash
-   git status
-   ```
-2. Crea tu rama (usa un nombre descriptivo):
-   ```bash
-   git checkout -b feature/agente-riesgo
-   ```
-   Equivale a `git switch -c feature/agente-riesgo` en Git reciente.
-3. Guarda los cambios en la rama con un commit:
-   ```bash
-   git add .
-   git commit -m "Agrega agente de riesgo, hidrología DEM, mitigación y clima real"
-   ```
-4. Sube la rama a GitHub (crea la rama remota y la enlaza):
-   ```bash
-   git push -u origin feature/agente-riesgo
-   ```
-5. En GitHub entra al repositorio y verás el aviso **"Compare & pull request"** para abrir un **Pull Request** de tu rama hacia `main` (útil para revisar antes de fusionar).
-6. Para volver a la rama principal:
-   ```bash
-   git checkout main
-   ```
-7. Para actualizar tu rama con lo último de `main`:
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout feature/agente-riesgo
-   git merge main
-   ```
+### Empezar una tarea nueva
 
-**Autenticación:** si `git push` pide contraseña, usa un **Personal Access Token** de GitHub (Settings → Developer settings → Personal access tokens) como contraseña, o deja que el *Credential Manager* / VS Code inicien sesión. Nunca escribas el token dentro del código ni lo subas al repositorio.
+Crea tu rama desde la versión más reciente de `develop`:
+
+```bash
+git fetch origin
+git switch develop
+git pull --ff-only origin develop
+git switch -c feature/nombre-de-la-tarea
+```
+
+### Mantener tu rama sincronizada
+
+Cada vez que alguien integre cambios en `develop`, incorpora esa versión a tu rama antes de continuar con tu tarea o abrir otro PR:
+
+```bash
+git fetch origin
+git switch nombre-de-tu-rama
+git merge origin/develop
+```
+
+Si aparecen conflictos, resuélvelos, guarda el merge y sube la rama:
+
+```bash
+git add archivos-corregidos
+git commit
+git push origin nombre-de-tu-rama
+```
+
+El bot comprueba que tu rama incluya el `develop` más reciente. Si está atrasada, no integra el PR y deja un comentario con estos pasos. Después de sincronizarla, vuelve a hacer push.
+
+### Subir el trabajo
+
+Guarda tus cambios en un commit y sube tu rama:
+
+```bash
+git add archivos-de-tu-tarea
+git commit -m "Describe el cambio"
+git push -u origin nombre-de-tu-rama
+```
+
+El flujo crea o reutiliza un PR hacia `develop`, valida el candidato exacto de merge y ejecuta `npm test` junto con las comprobaciones de sintaxis y recursos. Si todo pasa, el bot lo integra en `develop`; si algo falla, comenta en el PR para que su autora o autor corrija la rama.
+
+### Cierre del proyecto
+
+Cuando el equipo decida que `develop` está listo, Bruce revisa la versión completa y abre el PR de `develop` a `main`. Ese PR vuelve a ejecutar las pruebas. No abras PRs de tareas individuales directamente a `main`.
+
+En este repositorio privado, GitHub informó que la protección de ramas requiere actualizar el plan. Por eso el flujo automatizado valida y limita los PRs a `main` desde GitHub Actions, pero la configuración actual no puede impedir por sí sola que una persona con permisos de escritura haga un push directo a `main`. El equipo debe respetar el flujo anterior y evitar esos pushes.
+
+**Privacidad:** el repositorio usa `origin` → `https://github.com/BruceRodri/ecotwin-santo-domingo.git`. No compartas tokens ni credenciales en commits o mensajes.
