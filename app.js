@@ -3,7 +3,7 @@ const state={rain:35,duration:1,blockage:true,drain:true,water:true,streetMode:f
 const THREE=window.THREE;
 let scene,camera,renderer,orbit,rainPoints,rainPositions,cityRoot,terrainMesh,buildingsMesh,roadsMesh,cityBounds,cityBaseY=0,cityWidth=3000,cityDepth=3000,cityBuildingCount=0,waterRuns=[],puddles=[],roadLabels=[],buildingZones=[],locationMap,locationMarker,locationAreaCircle,locationAreaHalo,selectionRing,selectionHalo,landmarkMarkers=[],landmarkSprites=[],sectorFloodSheet,sectorFloodRadius=0,demData,demBase=0,infillHouseCount=0,infillMeshes=[],infillHouseDetails=[],houseFloodBands;
 const SD_CENTER={lat:-.253734,lng:-79.176284},SD_BOUNDS={south:-.267304,west:-79.189754,north:-.240164,east:-79.162814};
-let flowField=null,evacLine=null,evacMarkers=[],agentResult=null,agentSig='',citizenPlacementMarker=null,gestureControls=null,responseCenter=null;
+let flowField=null,evacMarkers=[],agentResult=null,agentSig='',citizenPlacementMarker=null,gestureControls=null,responseCenter=null;
 let sunLight=null,sky=null,composer=null,useComposer=false,ssaoPass=null,smaaPass=null,envRT=null;
 let urbanMask=null,vegetationMeshes=[];
 let citizenReports=null,citizenPinGroup=null,citizenPinMeshes=[];
@@ -239,7 +239,7 @@ function syncToggles(){$('blockageToggle').classList.toggle('on',state.blockage)
 function simulate(){if(state.running)return;if(!state.selectedArea){toast('Primero selecciona un sector en el mapa.');return;}state.duration=Number($('duration').value);seedRainInArea();state.running=true;state.progress=0;$('simTime').textContent='Lluvia iniciando en el sector seleccionado…';$('simulate').innerHTML='<span>◌</span> Lloviendo en el sector… <kbd id="simPercent">0%</kbd>';updateImpact();let start=null;const total=10000;function frame(now){if(!state.running)return;if(start===null)start=now;const p=Math.min(1,(now-start)/total);floodLevel(p);drawChart(p);$('simTime').textContent=`Sector seleccionado · ${Math.round(p*state.duration*60)} min de lluvia`;const k=$('simPercent');if(k)k.textContent=`${Math.round(p*100)}%`;if(p<1)requestAnimationFrame(frame);else{state.running=false;if(rainPoints)rainPoints.visible=false;$('simTime').textContent=`Escenario del sector completado · ${state.duration} h`;$('simulate').innerHTML='<span>↻</span> Simular de nuevo en este sector <kbd>↵</kbd>';toast('Simulación local completada. El resto de la ciudad permanece fuera del escenario.');}}requestAnimationFrame(frame);}
 let toastTimer;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600);}
 function groundAt(x,z){if(!terrainMesh)return cityBaseY;const ray=new THREE.Raycaster(new THREE.Vector3(x,cityBounds.max.y+100,z),new THREE.Vector3(0,-1,0),0,cityBounds.max.y-cityBounds.min.y+200);const hit=ray.intersectObject(terrainMesh,false)[0];return hit?hit.point.y:cityBaseY;}
-function resetAreaSimulation(){state.running=false;state.progress=0;if(rainPoints)rainPoints.visible=false;$('simTime').textContent='Sector listo. Ajusta la lluvia y simula.';$('simulate').innerHTML='<span>▶</span> Simular lluvia en este sector <kbd>↵</kbd>';floodLevel(0);drawChart(0);clearEvacRoute();}
+function resetAreaSimulation(){state.running=false;state.progress=0;if(rainPoints)rainPoints.visible=false;$('simTime').textContent='Sector listo. Ajusta la lluvia y simula.';$('simulate').innerHTML='<span>▶</span> Simular lluvia en este sector <kbd>↵</kbd>';floodLevel(0);drawChart(0);clearHighPoint();}
 function createDrapedRingGeometry(area,width,samples=96){const baseY=groundAt(area.x,area.z),inner=Math.max(1,area.radius-width/2),outer=area.radius+width/2,positions=[],indices=[];for(let i=0;i<=samples;i++){const angle=i/samples*Math.PI*2,c=Math.cos(angle),s=Math.sin(angle);for(const radius of [inner,outer]){const x=c*radius,z=s*radius,y=groundAt(area.x+x,area.z+z)-baseY;positions.push(x,y,z);}}for(let i=0;i<samples;i++){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,b,c,b,d,c);}const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();return{geometry,baseY};}
 function updateSelectionBoundary(area,rebuild=true){
  if(!scene||!area)return;
@@ -280,7 +280,7 @@ $('rainSlider').addEventListener('input',()=>{state.nino=false;updateRain();});$
 $('ninoPreset').addEventListener('click',()=>{state.nino=true;state.rain=100;state.duration=3;state.blockage=true;state.drain=false;$('rainSlider').value=100;$('duration').value=3;syncToggles();updateRain();toast('Escenario didáctico listo: tormenta de 300 mm en 3 horas.');});
 $('waterLayer').addEventListener('click',e=>{state.water=!state.water;e.currentTarget.classList.toggle('active',state.water);floodLevel(state.progress);});$('housesLayer').addEventListener('click',e=>{state.houseLayer=!state.houseLayer;e.currentTarget.classList.toggle('active',state.houseLayer);infillMeshes.forEach(m=>m.visible=state.houseLayer);toast(state.houseLayer?`Se muestran ${infillHouseCount} casas complementarias de referencia.`:'Se ocultan las casas complementarias; quedan los volúmenes del GLB.');});$('landmarkLayer').addEventListener('click',e=>{const visible=e.currentTarget.classList.toggle('active');landmarkMarkers.forEach(m=>m.visible=visible);toast(visible?'Lugares de referencia de la demo visibles.':'Lugares de referencia ocultos.');});
 $('streetView').addEventListener('click',toggleStreetView);$('areaRadius').addEventListener('change',()=>{state.selectedArea.radius=Number($('areaRadius').value);resetAreaSimulation();$('selectedLocation').textContent=`Sector seleccionado · radio ${state.selectedArea.radius} m`;updateAreaMarker();});
-$('resetView').addEventListener('click',()=>{state.rain=35;state.duration=1;state.blockage=true;state.drain=true;state.water=true;state.houseLayer=true;state.nino=false;state.running=false;state.progress=0;$('rainSlider').value=35;$('duration').value=1;$('waterLayer').classList.add('active');$('housesLayer').classList.add('active');infillMeshes.forEach(m=>m.visible=true);$('simulate').innerHTML='<span>▶</span> Simular lluvia en este sector <kbd>↵</kbd>';syncToggles();resetCamera();roadLabels.forEach(s=>s.visible=false);state.permeable=state.rainGardens=state.drainUpgrade=false;['permToggle','gardenToggle','drainUpgrade'].forEach(id=>{const el=$(id);if(el)el.classList.remove('on');});clearEvacRoute();updateRain();toast('Vista y parámetros restablecidos.');});
+$('resetView').addEventListener('click',()=>{state.rain=35;state.duration=1;state.blockage=true;state.drain=true;state.water=true;state.houseLayer=true;state.nino=false;state.running=false;state.progress=0;$('rainSlider').value=35;$('duration').value=1;$('waterLayer').classList.add('active');$('housesLayer').classList.add('active');infillMeshes.forEach(m=>m.visible=true);$('simulate').innerHTML='<span>▶</span> Simular lluvia en este sector <kbd>↵</kbd>';syncToggles();resetCamera();roadLabels.forEach(s=>s.visible=false);state.permeable=state.rainGardens=state.drainUpgrade=false;['permToggle','gardenToggle','drainUpgrade'].forEach(id=>{const el=$(id);if(el)el.classList.remove('on');});clearHighPoint();updateRain();toast('Vista y parámetros restablecidos.');});
 $('saveScenario').addEventListener('click',()=>{state.saved++;$('emptySaved').hidden=true;const row=document.createElement('div');row.className='scenario-row saved-row';row.innerHTML=`<span class="scenario-dot"></span><span><b>Escenario ${state.saved}</b><small>${state.rain} mm/h · ${state.duration} h · radio ${state.selectedArea.radius} m</small></span><strong>${forecast().count} zonas bajas</strong><span class="scenario-current">Guardado</span>`;$('scenarioList').append(row);toast('Escenario guardado para comparar.');});$('compareButton').addEventListener('click',()=>toast(state.saved?'Escenarios listos para comparar.':'Guarda un escenario para iniciar la comparación.'));document.addEventListener('keydown',e=>{/* mientras se escribe en un campo (reportes, buscador, etc.) las teclas son para el texto, no para el mapa */const el=e.target&&e.target.nodeType===1?e.target:document.activeElement;if(isTypingTarget(el)||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Enter'&&!['BUTTON','A'].includes(el&&el.tagName))simulate();else walk(e);});
 init3D();initLocationMap();updateRain();initEcoTwinX();
 
@@ -359,14 +359,24 @@ function refreshAgent(){
 
 async function loadLiveWeather(){
   try{
-    const url='https://api.open-meteo.com/v1/forecast?latitude=-0.2537&longitude=-79.1763&hourly=precipitation&forecast_days=1&timezone=America%2FGuayaquil';
-    const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
-    const data=await r.json(),arr=data.hourly?.precipitation||[],peak=Math.max(0,...arr),now=new Date(),idx=arr.length?Math.min(arr.length-1,now.getHours()):0,current=arr[idx]??peak;
-    const mmh=Math.max(5,Math.min(100,Math.round((current||peak||0)*1.5)));
-    state.nino=false;state.rain=mmh;state.duration=1;$('rainSlider').value=mmh;$('duration').value=1;
-    $('rainModelNote').textContent=`Clima real Open-Meteo · pico previsto hoy ~${peak.toFixed(1)} mm/h en Santo Domingo.`;
-    syncToggles();updateRain();toast(`Clima real cargado: ${mmh} mm/h (Open-Meteo).`);
-  }catch(e){toast('No se pudo cargar el clima real (sin internet). Usa un preset histórico.');console.warn(e);}
+    const forecast=window.EcoTwinForecast;
+    if(!forecast||typeof forecast.refreshCityRain!=='function')throw new Error('El módulo de clima actual todavía no está listo.');
+    const city=await forecast.refreshCityRain();
+    if(!city)throw new Error('Open-Meteo no devolvió datos actuales de Santo Domingo.');
+    // La integración reenvía esta misma observación real al mapa 3D. No altera
+    // intensidad, duración, agua ni ningún parámetro de la simulación hipotética.
+    const note=$('rainModelNote');
+    if(city.raining){
+      note.textContent=`Ahora llueve en Santo Domingo: ${city.label}, ${city.mmh.toFixed(1)} mm/h · Open-Meteo · dato actual estimado, no sensor local.`;
+      toast(`Sí llueve en Santo Domingo: ${city.label} (${city.mmh.toFixed(1)} mm/h).`);
+    }else{
+      note.textContent='Ahora no llueve en Santo Domingo según el dato actual de Open-Meteo. La lluvia real del mapa está apagada; el botón Simular sigue usando un escenario aparte.';
+      toast('Open-Meteo no reporta lluvia actual en Santo Domingo.');
+    }
+  }catch(e){
+    $('rainModelNote').textContent='No se pudo confirmar si llueve en Santo Domingo. Revisa la conexión y vuelve a consultar; no se mostrará un dato inventado.';
+    toast('No se pudo consultar la lluvia actual de Santo Domingo.');console.warn(e);
+  }
 }
 
 function applyWeatherPreset(value){
@@ -382,42 +392,55 @@ function applyWeatherPreset(value){
   syncToggles();updateRain();toast('Preset histórico aplicado.');
 }
 
-function clearEvacRoute(){
-  if(evacLine){scene.remove(evacLine);if(evacLine.geometry)evacLine.geometry.dispose();if(evacLine.material)evacLine.material.dispose();evacLine=null;}
-  for(const m of evacMarkers){scene.remove(m);if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose();}
+function clearHighPoint(){
+  for(const m of evacMarkers){scene.remove(m);if(m.isMesh)m.geometry.dispose();if(m.material?.map)m.material.map.dispose();if(m.material)m.material.dispose();}
   evacMarkers=[];const info=$('evacInfo');if(info)info.style.display='none';
 }
 
-function findEvacuationRoute(){
-  if(!demData){toast('La ruta de evacuación necesita el modelo de elevación.');return;}
-  const area=state.selectedArea;if(!area)return;
-  const N=64,[minX,maxX,minZ,maxZ]=demData.extentMeters,cx=(maxX-minX)/(N-1),cz=(maxZ-minZ)/(N-1);
-  const elev=(i,j)=>demElevation(minX+i*cx,minZ+j*cz);
-  const si=Math.max(1,Math.min(N-2,Math.round((area.x-minX)/cx))),sj=Math.max(1,Math.min(N-2,Math.round((area.z-minZ)/cz)));
-  let gi=0,gj=0,bestScore=-Infinity;
-  const consider=(i,j)=>{const e=elev(i,j),d=Math.hypot(minX+i*cx-area.x,minZ+j*cz-area.z),s=e-d*.05;if(s>bestScore){bestScore=s;gi=i;gj=j;}};
-  for(let i=0;i<N;i++){consider(i,0);consider(i,N-1);}
-  for(let j=0;j<N;j++){consider(0,j);consider(N-1,j);}
-  const startKey=sj*N+si,goalKey=gj*N+gi,gScore=new Float64Array(N*N).fill(Infinity),came=new Int32Array(N*N).fill(-1),closed=new Uint8Array(N*N),nbrs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-  gScore[startKey]=0;const open=[[startKey,0]];const hfn=(i,j)=>Math.hypot(i-gi,j-gj)/N;let found=false,guard=0;
-  while(open.length&&guard++<300000){
-    let bi=0;for(let k=1;k<open.length;k++)if(open[k][1]<open[bi][1])bi=k;
-    const [key]=open.splice(bi,1)[0];
-    if(key===goalKey){found=true;break;}
-    if(closed[key])continue;closed[key]=1;
-    const i=key%N,j=(key/N)|0,eh=elev(i,j);
-    for(const [di,dj]of nbrs){const x=i+di,y=j+dj;if(x<0||y<0||x>=N||y>=N)continue;const nk=y*N+x;if(closed[nk])continue;const risk=Math.max(0,eh-elev(x,y))*1.6,g=gScore[key]+1+risk;if(g<gScore[nk]){gScore[nk]=g;came[nk]=key;open.push([nk,g+hfn(x,y)]);}}
+function showHighPoint(){
+  clearHighPoint();
+  const area=state.selectedArea;
+  if(!demData || !area || !terrainMesh){toast('Selecciona un sector y espera a que cargue el relieve.');return;}
+  const [west,east,north,south]=demData.extentMeters;
+  const dx=(east-west)/(demData.cols-1), dz=(south-north)/(demData.rows-1);
+  let peak=null;
+  function consider(x,z,height){
+    const distance=Math.hypot(x-area.x,z-area.z);
+    if(x<west || x>east || z<north || z>south || distance>area.radius+1e-7 || !Number.isFinite(height))return;
+    if(!peak || height>peak.height || (height===peak.height && distance<peak.distance))peak={x,z,height,distance};
   }
-  if(!found){toast('No se encontró una ruta segura hacia el borde.');return;}
-  const pts=[];let k=goalKey,safety=0;while(k!==-1&&safety++<N*N){const i=k%N,j=(k/N)|0;pts.push(new THREE.Vector3(minX+i*cx,0,minZ+j*cz));k=came[k];}
-  pts.reverse();if(pts.length<2){toast('La ruta calculada es demasiado corta.');return;}
-  for(const p of pts)p.y=groundAt(p.x,p.z)+1.2;
-  clearEvacRoute();
-  evacLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffd24a}));evacLine.renderOrder=8;scene.add(evacLine);
-  const startMark=new THREE.Mesh(new THREE.SphereGeometry(6,12,12),new THREE.MeshBasicMaterial({color:0x2ee59d}));startMark.position.copy(pts[0]);scene.add(startMark);evacMarkers.push(startMark);
-  const endMark=new THREE.Mesh(new THREE.SphereGeometry(6,12,12),new THREE.MeshBasicMaterial({color:0xffd24a}));endMark.position.copy(pts[pts.length-1]);scene.add(endMark);evacMarkers.push(endMark);
-  const total=pts.reduce((s,p,i)=>i?s+p.distanceTo(pts[i-1]):s,0),info=$('evacInfo');if(info){info.style.display='flex';info.textContent=`Ruta segura: ${Math.round(total)} m hacia terreno alto.`;}
-  toast('Ruta de evacuación calculada evitando las zonas bajas.');
+  consider(area.x,area.z,demElevation(area.x,area.z));
+  for(let row=0;row<demData.rows;row++){
+    const z=north+row*dz;
+    if(Math.abs(z-area.z)>area.radius)continue;
+    for(let col=0;col<demData.cols;col++)consider(west+col*dx,z,demData.values[row][col]);
+  }
+  // Sample the circular boundary too, including sectors cutting through grid cells.
+  for(let i=0;i<720;i++){
+    const angle=i*Math.PI/360;
+    const x=area.x+area.radius*Math.cos(angle),z=area.z+area.radius*Math.sin(angle);
+    consider(x,z,demElevation(x,z));
+  }
+  if(!peak){toast('El sector elegido no tiene datos de elevación.');return;}
+  const y=groundAt(peak.x,peak.z),size=Math.max(2,area.radius*.018);
+  const pin=new THREE.Mesh(new THREE.ConeGeometry(size,size*3,24),
+    new THREE.MeshBasicMaterial({color:0xe993ff,transparent:true,depthTest:false,depthWrite:false,fog:false}));
+  pin.rotation.z=Math.PI;
+  pin.position.set(peak.x,y+size*1.5,peak.z);
+  pin.renderOrder=1002;
+  scene.add(pin);
+  const tag=groundLabel('Punto alto',peak.x,y+size*5,peak.z,size*3);
+  tag.material.depthTest=false;
+  tag.renderOrder=1003;
+  evacMarkers.push(pin,tag);
+  resetAerial();
+  orbit.target.set(peak.x,y,peak.z);
+  camera.position.copy(orbit.target).add(new THREE.Vector3(0,.92,.4).normalize().multiplyScalar(area.radius*.95));
+  orbit.update();
+  const info=$('evacInfo');
+  info.style.display='flex';
+  info.textContent=`Elevación estimada: ${Math.round(peak.height)} m · Seguridad del lugar sin verificar`;
+
 }
 
 function initEcoTwinX(){
@@ -427,7 +450,7 @@ function initEcoTwinX(){
   if(up)up.addEventListener('click',()=>{state.drainUpgrade=!state.drainUpgrade;up.classList.toggle('on',state.drainUpgrade);updateRain();});
   const wsel=$('weatherPreset');if(wsel)wsel.addEventListener('change',()=>applyWeatherPreset(wsel.value));
   const liveBtn=$('liveWeather');if(liveBtn)liveBtn.addEventListener('click',loadLiveWeather);
-  const evac=$('evacRoute');if(evac)evac.addEventListener('click',()=>{try{findEvacuationRoute();}catch(e){console.error(e);toast('No se pudo calcular la ruta de evacuación.');}});
+  const evac=$('evacRoute');if(evac)evac.addEventListener('click',()=>{try{showHighPoint();}catch(e){console.error(e);toast('No se pudo localizar el punto alto.');}});
   const runBtn=$('agentRun');if(runBtn)runBtn.addEventListener('click',()=>{refreshAgent();toast('Agente de riesgo actualizado.');});
   refreshAgent();
 }

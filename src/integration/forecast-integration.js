@@ -131,6 +131,18 @@
 
     out.syncSector = syncSector;
     out.tryStart3D = tryStart3D;
+    // Consulta bajo demanda usada por «Clima real actual». Devuelve el dato
+    // puntual de la ciudad (no del sector seleccionado) y evita dejar gotas
+    // viejas visibles si Open-Meteo no responde.
+    out.refreshCityRain = async () => {
+      if (!out.liveRain) return null;
+      await out.liveRain.load();
+      const feed = out.liveRain.getState();
+      const city = feed && feed.status === 'ready' && Array.isArray(feed.list)
+        ? feed.list.find(p => p.id === CITY_ID && p.status === 'ok') : null;
+      if (!city && out.rain3d) out.rain3d.setRain(null);
+      return city || null;
+    };
     out.stop = () => handles.splice(0).forEach(h => timers.clearInterval(h));
     return out;
   }
