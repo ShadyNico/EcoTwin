@@ -32,7 +32,11 @@
     ActivitySignal: ['isBusy'],
     RainReceiver: ['setRain'],
     RainFeed: ['load', 'getState'],
-    SectorForecast: ['setSector', 'load']
+    SectorForecast: ['setSector', 'load'],
+    Environment: ['THREE', 'scene', 'renderer', 'roads'],
+    SimulationState: ['current'],
+    WeatherReceiver: ['setWeather'],
+    FloodSource: ['current']
   });
 
   /** ¿El objeto ofrece todos los miembros de la interfaz? (no importa qué más tenga) */

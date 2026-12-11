@@ -27,7 +27,7 @@
     if (!feedState || feedState.status !== 'ready' || !Array.isArray(feedState.list)) return null;
     const p = feedState.list.filter(x => x.id === (placeId || CITY_ID))[0];
     if (!p || p.status !== 'ok') return null;
-    return { mmh: p.raining ? p.mmh : 0, label: p.label, place: 'Santo Domingo', time: p.time };
+    return { mmh: p.raining ? p.mmh : 0, label: p.label, place: 'Santo Domingo', time: p.time, cloudCover: p.cloudCover == null ? null : p.cloudCover };
   }
 
   function safe(log, name, fn) {
@@ -54,7 +54,8 @@
       clearInterval: h => clearInterval(h)
     };
     const log = d.log === undefined ? (typeof console !== 'undefined' ? console.warn.bind(console) : null) : d.log;
-    const out = { liveRain: null, earlyWarning: null, rain3d: null, scheduler: null, limits: null };
+    const out = { liveRain: null, earlyWarning: null, rain3d: null, scheduler: null, limits: null, weather: null, satellite: null, realism: null, floodPoints: null };
+    let realismWait = 0;
     const handles = [];
     let lastRain = null, lastSectorKey = null;
 
@@ -64,6 +65,7 @@
       if (!rain) return;
       lastRain = rain;
       if (out.rain3d) out.rain3d.setRain(rain);
+      if (out.weather) out.weather.setWeather(rain);
     }
 
     // 1) ¿Dónde llueve ahora?
@@ -94,10 +96,51 @@
         out.rain3d = safe(log, 'lluvia 3D', () => Ports.assertPort(modules.LiveRain3D.create({
           THREE: sceneAccess.THREE, scene: sceneAccess.scene, camera: sceneAccess.camera, controls: sceneAccess.controls,
           sunLight: ports.ambience ? ports.ambience.sunLight : null,
+          mood: !modules.SceneWeather,   // el sol y la niebla los maneja el ambiente real
           overlay: hosts.overlay || null,
           bounds: Ports.implementsPort(ports.area, 'CityArea') ? () => ports.area.bounds() : null
         }), 'RainReceiver'));
         if (out.rain3d && lastRain) out.rain3d.setRain(lastRain);
+      }
+
+      // Ambiente real: sol a la hora real, cielo según el clima y calles mojadas
+      const env = typeof ports.environment === 'function' ? ports.environment() : null;
+      if (modules.SceneWeather && !out.weather && Ports.implementsPort(env, 'Environment')) {
+        const sim = ports.simulation;
+        out.weather = safe(log, 'ambiente real', () => Ports.assertPort(modules.SceneWeather.create(Object.assign({}, env, {
+          simulation: Ports.implementsPort(sim, 'SimulationState') ? () => sim.current() : null,
+          onChange: () => { if (out.scheduler) out.scheduler.requestRender(); }
+        })), 'WeatherReceiver'));
+        if (out.weather && lastRain) out.weather.setWeather(lastRain);
+      }
+
+      // Foto satelital en el suelo (necesita el terreno)
+      if (modules.SatelliteGround && !out.satellite && env && env.terrain) {
+        out.satellite = safe(log, 'foto satelital', () => modules.SatelliteGround.create({
+          THREE: env.THREE, renderer: env.renderer, terrain: env.terrain, cityRoot: env.cityRoot,
+          toolbar: hosts.toolbar || null, overlay: hosts.overlay || null,
+          onChange: () => { if (out.scheduler) out.scheduler.requestRender(); }
+        }));
+      }
+
+      // Ciudad más real: alturas de OSM, techos típicos y vegetación tropical.
+      // Espera a que exista la vegetación original (o ~10 s) para reemplazarla en su lugar.
+      if (modules.CityRealism && !out.realism && env && env.buildings && env.terrain && (env.vegetation.length || ++realismWait > 20)) {
+        out.realism = safe(log, 'realismo urbano', () => modules.CityRealism.create({
+          THREE: env.THREE, scene: env.scene, buildings: env.buildings, terrain: env.terrain, vegetation: env.vegetation,
+          dataUrl: d.buildingsDataUrl || 'assets/santo-domingo-buildings.json', overlay: hosts.overlay || null, log,
+          onChange: () => { if (out.scheduler) out.scheduler.requestRender(); }
+        }));
+      }
+
+      // ¿Dónde se inundó? Puntos inundados con coordenadas reales
+      if (modules.FloodPoints && !out.floodPoints && hosts.floodPoints && Ports.implementsPort(sceneAccess, 'SceneAccess') && Ports.implementsPort(ports.flood, 'FloodSource')) {
+        out.floodPoints = safe(log, 'puntos inundados', () => modules.FloodPoints.create({
+          container: hosts.floodPoints, source: ports.flood, placesUrl: d.placesDataUrl || 'assets/santo-domingo-places.json',
+          THREE: sceneAccess.THREE, scene: sceneAccess.scene, camera: sceneAccess.camera, controls: sceneAccess.controls,
+          stage: hosts.overlay || null,
+          onChange: () => { if (out.scheduler) out.scheduler.requestRender(); }
+        }));
       }
 
       // Límites de cámara: que la ciudad siempre llene la vista y la rueda no aleje el mapa sin querer
@@ -117,7 +160,7 @@
           composer: target.composer, isBusy: busy.isBusy
         }));
       }
-      const need3D = (modules.LiveRain3D && !out.rain3d) || (modules.RenderScheduler && !out.scheduler) || (modules.CameraLimits && !out.limits);
+      const need3D = (modules.LiveRain3D && !out.rain3d) || (modules.RenderScheduler && !out.scheduler) || (modules.CameraLimits && !out.limits) || (modules.SceneWeather && !out.weather) || (modules.SatelliteGround && !out.satellite) || (modules.CityRealism && !out.realism) || (modules.FloodPoints && hosts.floodPoints && !out.floodPoints);
       return !need3D;
     }
 
@@ -143,12 +186,15 @@
       modules: {
         LiveRain: win.EcoTwinLiveRain, EarlyWarning: win.EcoTwinEarlyWarning,
         LiveRain3D: win.EcoTwinLiveRain3D, RenderScheduler: win.EcoTwinRenderScheduler,
-        CameraLimits: win.EcoTwinCameraLimits
+        CameraLimits: win.EcoTwinCameraLimits, SceneWeather: win.EcoTwinSceneWeather,
+        SatelliteGround: win.EcoTwinSatelliteGround, CityRealism: win.EcoTwinCityRealism,
+        FloodPoints: win.EcoTwinFloodPoints
       },
-      hosts: { liveRain: doc.getElementById('liveRain'), earlyWarning: doc.getElementById('earlyWarning'), overlay: A.mapOverlay() },
+      hosts: { liveRain: doc.getElementById('liveRain'), earlyWarning: doc.getElementById('earlyWarning'), overlay: A.mapOverlay(), toolbar: doc.querySelector('.map-tools'), floodPoints: doc.getElementById('floodPoints') },
       ports: {
         sector: A.sectorSource(), area: A.cityArea(), ambience: A.ambience(),
         scene: A.sceneAccess, render: A.renderTarget,
+        environment: A.environment, simulation: A.simulationState(), flood: A.floodState(),
         activity: [A.simulationActivity(), A.gestureActivity()]
       },
       leaflet: win.L

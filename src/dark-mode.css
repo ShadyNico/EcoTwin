@@ -1,0 +1,142 @@
+/* EcoTwin · Modo oscuro
+   Se activa con <html data-theme="dark"> (lo pone src/theme.js: según el dispositivo o el botón).
+   Paleta al estilo Apple: fondo casi negro, tarjetas gris oscuro, texto blanco suave y el mismo
+   acento verde azulado, más claro para que se lea. Los colores con significado (semáforo,
+   riesgo, lluvia) se mantienen en versiones oscuras. No modifica styles.css ni los módulos. */
+
+/* ---------- 1. Variables: toda la página y cada módulo ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1114; --panel: #151c20; --panel-2: #1b2328;
+  --line: #2a353b; --line-soft: #222c31;
+  --text: #e7eef1; --muted: #a3b3ba; --faint: #81929a;
+  --green: #3cc3b2; --green-dark: rgba(60, 195, 178, .16);
+  --orange: #f0a65a; --red: #ff8a7a;
+  /* apple-style.css */
+  --accent: #3cc3b2; --accent-soft: rgba(60, 195, 178, .16);
+  --label: #e7eef1; --label-2: #a3b3ba;
+  --separator: rgba(255, 255, 255, .12); --fill: rgba(255, 255, 255, .07);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .25);
+}
+[data-theme="dark"] .ecew {
+  --ecew-ink: #e7eef1; --ecew-muted: #a3b3ba; --ecew-line: #2a353b;
+  --ecew-bg: #151c20; --ecew-bg-soft: #1b2328; --ecew-teal: #3cc3b2;
+}
+[data-theme="dark"] .eclr {
+  --eclr-ink: #e7eef1; --eclr-muted: #a3b3ba; --eclr-line: #2a353b; --eclr-bg: #151c20; --eclr-soft: #1b2328;
+}
+[data-theme="dark"] .ecrc-root {
+  --ecrc-navy: #9fd6ea; --ecrc-teal: #3cc3b2; --ecrc-teal-dark: #2fa898;
+  --ecrc-ink: #e7eef1; --ecrc-muted: #a3b3ba; --ecrc-line: #2a353b; --ecrc-line-soft: #222c31;
+  --ecrc-bg: #151c20; --ecrc-bg-soft: #1b2328;
+  --ecrc-risk-low: #5fd3a3; --ecrc-risk-low-bg: rgba(95, 211, 163, .14);
+  --ecrc-risk-mid: #f0c25a; --ecrc-risk-mid-bg: rgba(240, 194, 90, .14);
+  --ecrc-risk-high: #f39a5c; --ecrc-risk-high-bg: rgba(243, 154, 92, .14);
+  --ecrc-risk-crit: #ff8a7a; --ecrc-risk-crit-bg: rgba(255, 138, 122, .14);
+}
+[data-theme="dark"] .ecr-root { --ink: #e7eef1; --muted: #a3b3ba; --line: #2a353b; --teal: #3cc3b2; }
+
+/* ---------- 2. Fondos y textos que estaban fijos en claro ---------- */
+[data-theme="dark"] body { background: var(--bg) !important; color: var(--text); }
+[data-theme="dark"] :is(.location-card, .map-card, .control-card, .impact-card, .agent-card, .chart-card, .scenario-card,
+  .ecew, .eclr, .ecrc-root, .ecr-root) { background: var(--panel) !important; color: var(--text) !important; }
+
+/* Títulos y textos de las tarjetas de Bruce */
+[data-theme="dark"] :is(.page-heading h1, .location-heading h2, .bottom-heading h2, .agent-header h2, .control-card h2,
+  .rain-reading strong, .impact-number strong, .control-row b, .scenario-row b, .location-selection b, .map-stat b,
+  .quickstart-step strong, .advanced-controls summary, .page-group-title) { color: var(--text) !important; }
+[data-theme="dark"] :is(.page-heading p, .location-heading p, .field-label, .location-selection label, .area-instruction,
+  .control-row small, .range-labels, .sim-time, .impact-note p, .impact-foot, .agent-narrative, .agent-recs li,
+  .agent-metrics span, .map-toolbar .section-kicker, .agent-header .section-kicker, .coverage-key, .mitigation-save,
+  .page-group-desc, .page-footer, .page-footer b, .y-labels, .x-labels) { color: var(--muted) !important; }
+
+/* Superficies claras de Bruce → superficies oscuras */
+[data-theme="dark"] :is(.area-instruction, .impact-note, .scenario-row, .agent-metrics span, .advanced-controls,
+  .weather-btn, .scenario-current) { background: var(--panel-2) !important; border-color: var(--line) !important; }
+[data-theme="dark"] .impact-bar { background: var(--line) !important; }
+[data-theme="dark"] .toggle { background: var(--line) !important; }
+[data-theme="dark"] .map-stage { background: #0e1518 !important; }
+[data-theme="dark"] :is(.map-toolbar, .page-group-head, .sec-pager) { border-color: var(--line) !important; }
+
+/* Formularios */
+[data-theme="dark"] :is(.main-content select, .main-content textarea, .main-content input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  .ecr-form select, .ecr-form textarea, .ecr-form input[type=file], .select-wrap select, .weather-select, .location-selection select) {
+  background: var(--panel-2) !important; color: var(--text) !important; border-color: var(--line) !important;
+}
+[data-theme="dark"] ::placeholder { color: var(--faint); }
+
+/* Riesgo del agente (con significado): versiones oscuras */
+[data-theme="dark"] .risk-low { background: rgba(95, 211, 163, .14) !important; color: #5fd3a3 !important; }
+[data-theme="dark"] .risk-medium { background: rgba(240, 194, 90, .14) !important; color: #f0c25a !important; }
+[data-theme="dark"] .risk-high { background: rgba(243, 154, 92, .14) !important; color: #f39a5c !important; }
+[data-theme="dark"] .risk-critical { background: rgba(255, 138, 122, .14) !important; color: #ff8a7a !important; }
+
+/* Acción principal: en oscuro, texto oscuro sobre el acento claro (contraste alto) */
+[data-theme="dark"] :is(.simulate-button, .share-button, .ecr-submit, .ecr-locate, .sec-pager-next, .ecrc-btn--primary, .agent-run) { color: #04201c !important; }
+[data-theme="dark"] .sec-pager-next .sec-pager-icon { color: #04201c !important; }
+
+/* Leyenda de lugares sobre el mapa 3D */
+[data-theme="dark"] .landmark-legend { background: rgba(21, 28, 32, .88) !important; border-color: var(--line) !important; color: var(--text) !important; }
+[data-theme="dark"] .landmark-legend * { color: inherit; }
+
+/* ---------- 3. Mapas 2D (Leaflet): mapa base oscuro, marcadores intactos ---------- */
+[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.7); }
+[data-theme="dark"] .leaflet-container { background: #10171a; }
+[data-theme="dark"] :is(.leaflet-control-zoom a, .leaflet-control-attribution, .leaflet-popup-content-wrapper, .leaflet-popup-tip, .leaflet-tooltip) {
+  background: var(--panel) !important; color: var(--text) !important; border-color: var(--line) !important;
+}
+[data-theme="dark"] .leaflet-control-attribution a { color: var(--accent) !important; }
+
+/* ---------- 4. Semáforo ---------- */
+[data-theme="dark"] .ecew-official { background: rgba(60, 140, 200, .10) !important; border-color: #2d4a5e !important; }
+[data-theme="dark"] .ecew-official-title, [data-theme="dark"] .ecew-official-link b { color: #9fd6ea !important; }
+[data-theme="dark"] .ecew-official-link { background: var(--panel-2) !important; border-color: var(--line) !important; }
+[data-theme="dark"] .ecew-disclaimer { background: rgba(240, 166, 90, .10) !important; color: #f3d2ad !important; }
+[data-theme="dark"] .ecew-warnings { background: rgba(240, 194, 90, .10) !important; color: #f3dca0 !important; }
+[data-theme="dark"] .ecew-msg--error { background: rgba(255, 138, 122, .10) !important; color: #ffb4a8 !important; border-color: #5a2f2a !important; }
+[data-theme="dark"] .ecew-msg--nodata { background: rgba(240, 194, 90, .10) !important; color: #f3dca0 !important; }
+[data-theme="dark"] .ecew-todo { background: rgba(95, 211, 163, .10) !important; }
+[data-theme="dark"] .ecew[data-level="amarillo"] .ecew-todo { background: rgba(240, 194, 90, .10) !important; }
+[data-theme="dark"] .ecew[data-level="naranja"] .ecew-todo { background: rgba(243, 154, 92, .10) !important; }
+[data-theme="dark"] .ecew[data-level="rojo"] .ecew-todo { background: rgba(255, 138, 122, .10) !important; }
+[data-theme="dark"] .ecew[data-level="verde"] .ecew-level-name { color: #5fd3a3 !important; }
+[data-theme="dark"] .ecew[data-level="amarillo"] .ecew-level-name { color: #f0c25a !important; }
+[data-theme="dark"] .ecew[data-level="naranja"] .ecew-level-name { color: #f39a5c !important; }
+[data-theme="dark"] .ecew[data-level="rojo"] .ecew-level-name { color: #ff8a7a !important; }
+[data-theme="dark"] :is(.ecew-hours thead th, .ecew-refline small) { background: var(--panel) !important; color: var(--muted) !important; }
+[data-theme="dark"] .ecew-bar--missing { background: repeating-linear-gradient(45deg, #2a353b 0 3px, transparent 3px 6px) !important; }
+
+/* ---------- 5. Lluvia actual ---------- */
+[data-theme="dark"] .eclr-summary--rain { background: rgba(60, 140, 200, .14) !important; color: #b9dcf3 !important; }
+[data-theme="dark"] .eclr-item--rain .eclr-item-btn { background: rgba(60, 140, 200, .10) !important; border-color: #2d4a5e !important; }
+[data-theme="dark"] .eclr-item.is-selected .eclr-item-btn { background: rgba(60, 140, 200, .2) !important; border-color: #9fd6ea !important; }
+[data-theme="dark"] .eclr-note { background: var(--panel-2) !important; color: var(--muted) !important; }
+[data-theme="dark"] .eclr-note a, [data-theme="dark"] .eclr-more { color: #8fc9ef !important; }
+[data-theme="dark"] :is(.eclr-reset, .eclr-refresh) { background: var(--panel-2) !important; color: var(--text) !important; border-color: var(--line) !important; }
+[data-theme="dark"] .eclr-more-item { background: var(--panel) !important; }
+
+/* ---------- 6. Centro de alertas y reportes (Daya) ---------- */
+[data-theme="dark"] .ecrc-root :is(.ecrc-zone, .ecrc-chip, .ecrc-alert-card, .ecrc-event, .ecrc-select) { background: var(--panel-2) !important; border-color: var(--line) !important; color: var(--text) !important; }
+[data-theme="dark"] .ecr-root :is(.ecr-callout, .ecr-place, .ecr-report, .ecr-message) { background: var(--panel-2) !important; border-color: var(--line) !important; color: var(--text) !important; }
+[data-theme="dark"] .ecr-message[data-kind=error] { background: rgba(255, 138, 122, .10) !important; color: #ffb4a8 !important; }
+[data-theme="dark"] .ecr-root :is(h2, h3, .ecr-description) { color: var(--text) !important; }
+[data-theme="dark"] .ecr-root :is(p, small, time, .ecr-form label) { color: var(--muted) !important; }
+[data-theme="dark"] .ecr-report.is-selected { border-color: var(--accent) !important; }
+
+/* ---------- 7. Navegación ---------- */
+@media (max-width: 640px) {
+  [data-theme="dark"] .sec-bar { background: rgba(21, 28, 32, .92) !important; border-color: var(--line) !important; }
+  [data-theme="dark"] .sec-bar .sec-nav-item.is-active { background: var(--accent-soft) !important; color: var(--accent) !important; }
+}
+[data-theme="dark"] .sec-pager-link:not(.sec-pager-next) { background: var(--panel) !important; color: var(--text) !important; border-color: var(--line) !important; }
+
+/* ---------- Botón ☾ / ☀ ---------- */
+.theme-toggle {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
+  border-radius: 12px; border: 1px solid var(--separator, rgba(0, 0, 0, .1));
+  background: var(--fill, rgba(0, 0, 0, .05)); color: var(--label, #172b35); cursor: pointer;
+}
+.theme-toggle svg { width: 20px; height: 20px; }
+.theme-toggle:hover { border-color: var(--accent, #087f75); }
+.theme-toggle:focus-visible { outline: 2px solid var(--accent, #087f75); outline-offset: 2px; }
+.page-heading-actions { display: flex; align-items: center; gap: var(--s-1, 8px); }

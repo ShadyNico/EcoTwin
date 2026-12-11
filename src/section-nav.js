@@ -156,7 +156,8 @@
     });
 
     // «Atrás» / «adelante» del navegador
-    win.addEventListener('popstate', () => { const id = sectionForHash(win.location.hash, sections); show(id || ids[0], { updateHash: false }); });
+    // (si la sección no cambió —p. ej. «atrás» solo cerró una hoja— no se hace nada)
+    win.addEventListener('popstate', () => { const id = sectionForHash(win.location.hash, sections) || ids[0]; if (id !== current) show(id, { updateHash: false }); });
 
     // Si la app pide mostrar algo de otra sección (scrollIntoView), primero se cambia a ella
     const proto = win.Element && win.Element.prototype;

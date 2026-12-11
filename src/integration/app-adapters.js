@@ -18,7 +18,7 @@
   'use strict';
 
   // Lectura segura de las variables de app.js (declaradas con let/const en el ámbito global).
-  /* global state, scene, camera, orbit, renderer, composer, sunLight, cityWidth, cityDepth, cityBaseY, gestureControls */
+  /* global state, scene, camera, orbit, renderer, composer, sunLight, sky, roadsMesh, terrainMesh, cityRoot, buildingsMesh, vegetationMeshes, waterRuns, sectorFloodRadius, maxFloodDepth, groundAt, buildingZones, cityWidth, cityDepth, cityBaseY, gestureControls */
   const app = {
     state: () => (typeof state !== 'undefined' ? state : null),
     scene: () => (typeof scene !== 'undefined' ? scene : null),
@@ -27,6 +27,13 @@
     renderer: () => (typeof renderer !== 'undefined' ? renderer : null),
     composer: () => (typeof composer !== 'undefined' ? composer : null),
     sunLight: () => (typeof sunLight !== 'undefined' ? sunLight : null),
+    sky: () => (typeof sky !== 'undefined' ? sky : null),
+    roads: () => (typeof roadsMesh !== 'undefined' ? roadsMesh : null),
+    terrain: () => (typeof terrainMesh !== 'undefined' ? terrainMesh : null),
+    cityRoot: () => (typeof cityRoot !== 'undefined' ? cityRoot : null),
+    buildings: () => (typeof buildingsMesh !== 'undefined' ? buildingsMesh : null),
+    vegetation: () => (typeof vegetationMeshes !== 'undefined' && Array.isArray(vegetationMeshes) ? vegetationMeshes : []),
+    baseY: () => (typeof cityBaseY !== 'undefined' ? cityBaseY : 0),
     gestures: () => (typeof gestureControls !== 'undefined' ? gestureControls : null),
     THREE: () => (typeof window !== 'undefined' && window.THREE) || null,
     doc: () => (typeof document !== 'undefined' ? document : null)
@@ -72,6 +79,43 @@
     return { get sunLight() { return app.sunLight(); } };
   }
 
+  /** Environment: lo que necesita el ambiente real (cielo, luces y calles). null hasta que existan. */
+  function environment() {
+    const THREE = app.THREE(), sc = app.scene(), r = app.renderer(), roads = app.roads();
+    if (!THREE || !sc || !r || !roads) return null;
+    let hemi = null;
+    sc.traverse(o => { if (!hemi && o.isHemisphereLight) hemi = o; });
+    return { THREE, scene: sc, renderer: r, sky: app.sky(), sunLight: app.sunLight(), hemiLight: hemi, roads: [roads], terrain: app.terrain(), cityRoot: app.cityRoot(), baseY: app.baseY(),
+      buildings: app.buildings(), vegetation: app.vegetation() };
+  }
+
+  /** SimulationState: intensidad y avance de la simulación (para mojar las calles). */
+  function simulationState() {
+    return { current: () => { const st = app.state(); return st ? { active: !!st.running, intensity: Number(st.rain) || 0, progress: Number(st.progress) || 0 } : null; } };
+  }
+
+  /** FloodSource: dónde hay agua en la simulación (solo lectura). */
+  function floodState() {
+    return {
+      current: () => {
+        const st = app.state(); if (!st) return null;
+        const area = st.selectedArea, p = Number(st.progress) || 0;
+        const depth = typeof maxFloodDepth === 'function' ? maxFloodDepth() * Math.pow(p, 1.16) : 0;
+        const r = typeof sectorFloodRadius !== 'undefined' ? sectorFloodRadius : 0;
+        const runs = (typeof waterRuns !== 'undefined' && Array.isArray(waterRuns) ? waterRuns : [])
+          .filter(w => w && w.floodRadius > 0)
+          .map(w => ({ x: w.x, z: w.z, radius: w.floodRadius, depth: w.localDepth || 0, y: w.baseY }));
+        let sector = null;
+        if (area && r > 1) {
+          let y = 0; try { y = typeof groundAt === 'function' ? groundAt(area.x, area.z) : 0; } catch (e) { y = 0; }
+          sector = { x: area.x, z: area.z, radius: r, depth: depth * 0.92, y };
+        }
+        return { progress: p, running: !!st.running, water: st.water !== false, sector, runs,
+          zones: typeof buildingZones !== 'undefined' && Array.isArray(buildingZones) ? buildingZones : [] };
+      }
+    };
+  }
+
   /** RenderTarget: lo que necesita el regulador de dibujo (null hasta que exista el renderer). */
   function renderTarget() {
     const r = app.renderer(), cam = app.camera(), ctl = app.controls();
@@ -94,5 +138,5 @@
     return d ? d.querySelector('.map-stage') : null;
   }
 
-  return { sectorSource, cityArea, sceneAccess, ambience, renderTarget, simulationActivity, gestureActivity, mapOverlay };
+  return { sectorSource, cityArea, sceneAccess, ambience, environment, simulationState, floodState, renderTarget, simulationActivity, gestureActivity, mapOverlay };
 });

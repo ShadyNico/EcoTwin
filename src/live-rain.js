@@ -92,7 +92,7 @@
     if (!locations || !locations.length) throw new Error('No hay localidades para consultar.');
     return o.apiUrl + '?latitude=' + locations.map(l => l.lat.toFixed(4)).join(',') +
       '&longitude=' + locations.map(l => l.lng.toFixed(4)).join(',') +
-      '&current=precipitation,rain,showers,weather_code&timezone=' + encodeURIComponent(o.timeZone) + '&timeformat=unixtime';
+      '&current=precipitation,rain,showers,weather_code,cloud_cover&timezone=' + encodeURIComponent(o.timeZone) + '&timeformat=unixtime';
   }
 
   /** Convierte la respuesta de Open-Meteo (objeto o arreglo) en una lista por localidad. */
@@ -110,7 +110,7 @@
       const raining = intensity.key !== 'none' || (!!kind && mm > 0);
       const shown = raining && intensity.key === 'none' ? INTENSITY[1] : intensity;
       return Object.assign({}, loc, {
-        status: 'ok', mm, mmh, intervalMin: Math.round(interval / 60), code, kind, raining,
+        status: 'ok', mm, mmh, cloudCover: isNum(c.cloud_cover) ? c.cloud_cover : null, intervalMin: Math.round(interval / 60), code, kind, raining,
         intensity: shown,
         label: raining ? shown.label + (kind ? ' · ' + kind : '') : 'Sin lluvia',
         time: isNum(c.time) ? (c.time < 1e11 ? c.time * 1000 : c.time) : null

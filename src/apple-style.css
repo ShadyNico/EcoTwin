@@ -136,3 +136,44 @@ input[type="range"] { accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
 }
+
+/* =====================================================================
+   Punto 2 · Espaciado de 8 en 8 también DENTRO de las tarjetas
+   (antes: 10, 11, 12, 13, 14, 15 px según quién hizo cada parte)
+   ===================================================================== */
+.location-heading { padding: var(--s-2) var(--s-3) !important; gap: var(--s-2) !important; }
+.map-toolbar { padding: var(--s-1) var(--s-2) !important; gap: var(--s-1) !important; }
+.control-card, .impact-card, .agent-card, .chart-card, .scenario-card, .ecrc-root, .ecr-root { padding: var(--s-3) !important; }
+.control-row { padding: var(--s-1) 0 !important; }
+.dashboard-grid, .bottom-grid, .insights-grid, .ecr-list, .ecr-form, .eclr-body { gap: var(--s-2) !important; }
+.map-tools, .ecr-report-actions, .ecr-form-actions, .ecr-place-row { gap: var(--s-1) !important; }
+.ecew-metrics, .ecew-official-list, .ecew-days { gap: var(--s-1) !important; }
+.ecew-metric, .eclr-item-btn, .ecr-report { padding: var(--s-1) var(--s-2) !important; }
+@media (max-width: 640px) {
+  .location-heading, .control-card, .impact-card, .agent-card, .chart-card, .scenario-card, .ecrc-root, .ecr-root { padding: var(--s-2) !important; }
+}
+
+/* =====================================================================
+   Punto 3 · Un solo acento: fuera los tonos que no significan nada
+   Se mantienen los colores CON significado: semáforo, intensidad de lluvia,
+   nivel de riesgo, profundidad del agua y punto rojo «en vivo».
+   ===================================================================== */
+/* «Ligera / Moderada…» siempre salía naranja: ahora en el acento */
+.rain-tag { background: var(--accent-soft) !important; border-color: transparent !important; color: var(--accent) !important; }
+/* Botón de El Niño (naranja) → acción secundaria */
+.nino-preset { background: var(--fill) !important; border-color: transparent !important; color: var(--label) !important; border-radius: var(--r-control) !important; }
+/* «Reevaluar con el agente» usaba otro verde */
+.agent-run { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; border-radius: 12px !important; }
+/* Etiquetas «No oficial / Demostración»: gris neutro (el texto ya lo dice) */
+.ecew-badge, .ecrc-demo-badge {
+  background: var(--fill) !important; border: 0 !important; color: var(--label-2) !important;
+  font: 600 var(--t-caption) var(--font) !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+/* Tipo de reporte: pastilla neutra con un punto de color (el color queda solo como pista) */
+.ecr-badge { background: var(--fill) !important; color: var(--label) !important; gap: 6px; }
+.ecr-badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.ecr-badge-flood::before { background: #1768ad; }
+.ecr-badge-drain::before { background: #b26a00; }
+.ecr-badge-landslide::before { background: #a92d22; }
+/* Número de reportes y otros círculos en el acento */
+.ecr-count { background: var(--accent-soft) !important; color: var(--accent) !important; }
